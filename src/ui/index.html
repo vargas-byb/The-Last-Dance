@@ -43,14 +43,17 @@
 
   <section id="instances" class="view">
     <h2>Instâncias</h2>
-    <form id="newInstance" class="row">
-      <input name="name" placeholder="Nome" maxlength="40">
+    <form id="newInstance" class="card">
+      <h4>Nova instância</h4>
+      <div class="row">
+      <input name="name" placeholder="Nome (opcional)" maxlength="40" class="grow" aria-label="Nome">
       <select name="mc" id="versions" aria-label="Versão"></select>
       <select name="loader" aria-label="Loader"><option value="vanilla">Vanilla</option><option value="fabric" selected>Fabric</option><option value="quilt">Quilt</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option></select>
       <label class="check"><input type="checkbox" id="snapshots">Snapshots e antigas</label>
       <button class="btn pri">Criar instância</button>
+      </div>
     </form>
-    <div id="instanceList" class="list"></div>
+    <div id="instanceList"></div>
   </section>
 
   <section id="mods" class="view">

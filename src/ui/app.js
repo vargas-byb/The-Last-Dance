@@ -26,11 +26,17 @@ async function refresh() {
   $('#who').textContent = a ? `Pronto para jogar, ${a.name}.` : 'Entre com a Microsoft ou crie um nick local para começar.';
   $('#instance').replaceChildren(...(S.instances.length ? S.instances.map(x => el('option', { value: x.id, textContent: `${x.name} (${label(x)})`, selected: x.id === S.instance })) : [el('option', { textContent: 'Nenhuma instância ainda' })]));
   $('#go').textContent = S.running ? 'Fechar jogo' : 'Jogar';
-  $('#instanceList').replaceChildren(...S.instances.map(x => el('div', { className: 'item' + (x.id === S.instance ? ' on' : '') },
-    el('div', { className: 'inf' }, el('b', { textContent: x.name }), el('small', { textContent: label(x) })),
-    btn('Usar', act('useInstance', x.id)),
-    btn('Abrir pasta', async () => { await call('useInstance', x.id); await refresh(); await call('openFolder'); }),
-    btn('Apagar', async () => { if (confirm(`Apagar "${x.name}" com mundos e mods?`)) await act('deleteInstance', x.id)(); }))));
+  $('#instanceList').replaceChildren(...S.instances.map(x => {
+    const on = x.id === S.instance;
+    return el('article', { className: 'card inst' + (on ? ' on' : '') },
+      el('div', { className: 'who' }, el('i', { textContent: x.name[0].toUpperCase() }), el('b', { textContent: x.name })),
+      el('div', { className: 'tags' }, el('span', { textContent: x.mc }), el('span', { textContent: LOADER_NAMES[x.loader] }), on ? el('span', { className: 'sel', textContent: 'Selecionada' }) : null),
+      el('div', { className: 'row' },
+        on ? null : btn('Usar', act('useInstance', x.id), 'btn sm pri'),
+        btn('Mods', async () => { await act('useInstance', x.id)(); $('#nav [data-v=mods]').click(); await search(); }),
+        btn('Abrir pasta', async () => { await act('useInstance', x.id)(); await call('openFolder'); }),
+        btn('Apagar', async () => { if (confirm(`Apagar "${x.name}" com mundos e mods?`)) await act('deleteInstance', x.id)(); }, 'btn sm danger')));
+  }));
   if (!S.instances.length) $('#instanceList').append(el('p', { className: 'muted', textContent: 'Nenhuma instância ainda. Escolha a versão acima e clique em Criar instância.' }));
   $('#target').textContent = i ? `Instalando em: ${i.name} (${label(i)})` : 'Crie uma instância para instalar mods. Modpacks criam a própria.';
   const f = $('#settingsForm').elements;

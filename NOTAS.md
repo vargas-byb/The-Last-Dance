@@ -6,7 +6,7 @@ O Windows pode mostrar "O Windows protegeu o computador" porque o app não é as
 
 ## Novidades da 0.0.6
 - Corrigida a troca de tema
-- Visual novo nas abas Mídias, Skin e Configurações
+- Visual novo nas abas Instâncias, Mídias, Skin e Configurações
 - Animações da skin, atalhos de memória, copiar e limpar o Console
 
 ## Novidades da 0.0.5
