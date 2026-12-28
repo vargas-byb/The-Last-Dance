@@ -4,6 +4,11 @@
 
 O Windows pode mostrar "O Windows protegeu o computador" porque o app não é assinado: **Mais informações → Executar assim mesmo**.
 
+## Novidades da 0.0.6
+- Corrigida a troca de tema
+- Visual novo nas abas Mídias, Skin e Configurações
+- Animações da skin, atalhos de memória, copiar e limpar o Console
+
 ## Novidades da 0.0.5
 - Corrigida a verificação de atualizações (quem usa versão anterior precisa baixar esta manualmente)
 - O jogo abre mais rápido e a janela não trava ao conferir arquivos

@@ -69,15 +69,17 @@
     </form>
     <div id="results" class="list"></div>
     <button type="button" class="btn" id="more" hidden>Carregar mais</button>
-    <h3>Instalados nesta instância</h3>
+    <h3 id="installedTitle">Instalados nesta instância</h3>
     <div id="installed" class="list"></div>
   </section>
 
   <section id="skin" class="view">
     <h2>Skin</h2>
     <div class="skinbox">
-      <canvas id="viewer" width="320" height="440"></canvas>
-      <div>
+      <div class="stage"><canvas id="viewer" width="320" height="440"></canvas>
+        <div class="seg" id="anim"><button type="button" data-a="idle">Parado</button><button type="button" data-a="walk" class="on">Andar</button><button type="button" data-a="run">Correr</button></div>
+        <small class="muted-text">Arraste o boneco para girar.</small></div>
+      <div class="card">
         <p class="muted" id="skinHelp"></p>
         <div class="row"><button type="button" class="btn" data-skin="steve">Usar Steve</button><button type="button" class="btn" data-skin="alex">Usar Alex</button></div>
         <label class="check"><input type="checkbox" id="slim">Braços finos (modelo Alex)</label>
@@ -88,41 +90,52 @@
   </section>
 
   <section id="media" class="view">
-    <h2>Mídias</h2>
-    <form id="postForm">
-      <div class="row"><button type="button" class="btn" id="pickPhoto">Escolher foto</button><span class="muted-text">Tudo o que você publicar fica visível para todos os jogadores.</span></div>
-      <img id="preview" alt="Prévia da foto" hidden>
+    <div class="head"><h2>Mídias</h2><button type="button" class="btn" id="reload">Atualizar feed</button></div>
+    <div class="media">
+    <form id="postForm" class="card">
+      <h4>Nova publicação</h4>
+      <div class="row"></div>
+      <button type="button" class="drop" id="pickPhoto"><span id="pickText">+ Escolher foto</span><img id="preview" alt="Prévia da foto" hidden></button>
       <input name="title" placeholder="Título" maxlength="80" aria-label="Título">
       <textarea name="body" placeholder="Descrição (opcional)" maxlength="500" rows="2" aria-label="Descrição"></textarea>
       <button class="btn pri">Publicar</button>
+      <small class="muted-text">Fica visível para todos os jogadores.</small>
     </form>
-    <div id="feed"></div>
-    <button type="button" class="btn" id="morePosts" hidden>Carregar mais</button>
+    <div><div id="feed"></div>
+    <button type="button" class="btn" id="morePosts" hidden>Carregar mais</button></div>
+    </div>
   </section>
 
   <section id="settings" class="view">
     <h2>Configurações</h2>
+    <div class="settings">
+    <div class="card">
     <fieldset id="themes">
       <legend>Tema</legend>
       <label class="theme"><input type="radio" name="theme" value="lastdance"><span class="swatch" data-theme="lastdance"><i></i><i></i><i></i></span><b>The Last Dance</b><small>O tema da casa</small></label>
       <label class="theme"><input type="radio" name="theme" value="dark"><span class="swatch" data-theme="dark"><i></i><i></i><i></i></span><b>Preto</b><small>Monocromático</small></label>
       <label class="theme"><input type="radio" name="theme" value="light"><span class="swatch" data-theme="light"><i></i><i></i><i></i></span><b>Branco</b><small>Claro, para o dia</small></label>
     </fieldset>
-    <h3>Atualizações</h3>
+    </div>
+    <div class="card">
+    <h4>Atualizações</h4>
     <div class="row"><span id="version" class="muted-text"></span><button type="button" class="btn" id="checkUpdate">Verificar atualizações</button></div>
     <p class="muted" id="updateStatus" role="status"></p>
-    <h3>Jogo</h3>
-    <form id="settingsForm">
+    </div>
+    <form id="settingsForm" class="card">
+      <h4>Jogo</h4>
       <label>Memória do jogo: <b id="ramValue"></b><input type="range" name="ram" min="1024" step="512"></label>
+      <div class="seg" id="ramPresets"><button type="button" data-mb="2048">2 GB</button><button type="button" data-mb="4096">4 GB</button><button type="button" data-mb="6144">6 GB</button><button type="button" data-mb="8192">8 GB</button></div>
       <div class="row"><label>Largura<input type="number" name="width" min="640"></label><label>Altura<input type="number" name="height" min="480"></label></div>
       <label>Caminho do Java (vazio = baixar o oficial automaticamente)<input name="java"></label>
       <label class="check"><input type="checkbox" name="hide">Minimizar o launcher ao abrir o jogo</label>
       <button class="btn pri">Salvar</button>
     </form>
+    </div>
   </section>
 
   <section id="console" class="view">
-    <h2>Console</h2>
+    <div class="head"><h2>Console</h2><div class="row"><button type="button" class="btn" id="copyLog">Copiar</button><button type="button" class="btn" id="clearLog">Limpar</button></div></div>
     <pre id="log">O registro do jogo aparece aqui.
 </pre>
   </section>

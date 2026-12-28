@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(Boolean)); return n; };
 const btn = (text, fn, cls = 'btn sm') => el('button', { type: 'button', className: cls, textContent: text, onclick: e => run(fn, e.currentTarget) });
-let S, versions = [], viewer, logText = '';
+let formSaved, S, versions = [], viewer, logText = '';
 
 let timer;
 function toast(msg) { $('#toast').textContent = msg; $('#toast').classList.add('show'); clearTimeout(timer); timer = setTimeout(() => $('#toast').classList.remove('show'), 5000); }
@@ -31,11 +31,16 @@ async function refresh() {
     btn('Usar', act('useInstance', x.id)),
     btn('Abrir pasta', async () => { await call('useInstance', x.id); await refresh(); await call('openFolder'); }),
     btn('Apagar', async () => { if (confirm(`Apagar "${x.name}" com mundos e mods?`)) await act('deleteInstance', x.id)(); }))));
+  if (!S.instances.length) $('#instanceList').append(el('p', { className: 'muted', textContent: 'Nenhuma instância ainda. Escolha a versão acima e clique em Criar instância.' }));
   $('#target').textContent = i ? `Instalando em: ${i.name} (${label(i)})` : 'Crie uma instância para instalar mods. Modpacks criam a própria.';
   const f = $('#settingsForm').elements;
   f.ram.max = S.totalRam;
-  for (const k of ['ram', 'width', 'height', 'java']) f[k].value = S.settings[k];
-  f.hide.checked = S.settings.hide;
+  const saved = JSON.stringify(['ram', 'width', 'height', 'java', 'hide'].map(k => S.settings[k]));
+  if (saved !== formSaved) {
+    formSaved = saved;
+    for (const k of ['ram', 'width', 'height', 'java']) f[k].value = S.settings[k];
+    f.hide.checked = S.settings.hide;
+  }
   setTheme(S.settings.theme);
   document.querySelector(`#themes [value="${S.settings.theme}"]`).checked = true;
   $('#ramValue').textContent = f.ram.value + ' MB';
@@ -47,6 +52,7 @@ async function refresh() {
 
 async function drawInstalled() {
   const list = await call('installed');
+  $('#installedTitle').textContent = `Instalados nesta instância (${list.length})`;
   $('#installed').replaceChildren(...(list.length ? list.map(m => el('div', { className: 'item' },
     el('div', { className: 'inf' }, m.file.replace('.disabled', ''), el('small', { textContent: m.on ? 'Ativado' : 'Desativado' })),
     btn(m.on ? 'Desativar' : 'Ativar', async () => { await call('toggle', m.type, m.file); await drawInstalled(); }),
@@ -76,12 +82,20 @@ function drawSkin() {
   if (!window.skinview3d) return loadViewer();
   try {
     viewer ||= new skinview3d.SkinViewer({ canvas: $('#viewer'), width: 320, height: 440 });
-    viewer.animation ||= new skinview3d.WalkingAnimation();
+    viewer.animation ||= animation();
     const url = a?.localSkin || a?.skin;
     url ? viewer.loadSkin(url, { model: a.slim ? 'slim' : 'default' })?.catch?.(() => toast('Não consegui carregar a skin.')) : viewer.loadSkin(blankSkin(), { model: 'default' });
   } catch { $('#viewer').hidden = true; }
 }
 
+let anim = 'walk';
+const animation = () => new skinview3d[{ idle: 'IdleAnimation', walk: 'WalkingAnimation', run: 'RunningAnimation' }[anim]]();
+$('#anim').onclick = e => {
+  if (!e.target.dataset.a) return;
+  anim = e.target.dataset.a;
+  for (const b of $('#anim').children) b.classList.toggle('on', b === e.target);
+  if (viewer) viewer.animation = animation();
+};
 const shown = id => $('#' + id).classList.contains('on');
 let viewerScript;
 function loadViewer() {
@@ -177,6 +191,13 @@ document.querySelectorAll('[data-skin]').forEach(b => { b.onclick = () => run(ac
 $('#upload').onclick = e => run(act('setSkin', $('#slim').checked), e.currentTarget);
 $('#resetSkin').onclick = e => run(act('resetSkin'), e.currentTarget);
 $('#cape').onchange = e => run(act('setCape', e.target.value));
+$('#themes').onchange = e => { setTheme(e.target.value); run(act('theme', e.target.value)); };
+$('#ramPresets').onclick = e => {
+  const f = $('#settingsForm').elements;
+  if (!e.target.dataset.mb) return;
+  f.ram.value = Math.min(e.target.dataset.mb, S.totalRam);
+  $('#ramValue').textContent = f.ram.value + ' MB';
+};
 $('#settingsForm').oninput = () => { $('#ramValue').textContent = $('#settingsForm').elements.ram.value + ' MB'; };
 $('#settingsForm').onsubmit = e => {
   e.preventDefault();
@@ -201,7 +222,7 @@ function postCard(p) {
   box.append(list, el('form', { className: 'row', onsubmit: e => { e.preventDefault(); run(async () => { await call('comment', p.id, input.value); input.value = ''; await drawComments(); }, e.submitter); } },
     Object.assign(input, { className: 'grow' }), el('button', { className: 'btn sm', textContent: 'Enviar' })));
   const card = el('article', { className: 'post' },
-    el('small', { textContent: `${p.author} · ${when(p.created_at)}` }),
+    el('div', { className: 'who' }, el('i', { textContent: p.author[0].toUpperCase() }), el('div', {}, el('b', { textContent: p.author }), el('small', { textContent: when(p.created_at) }))),
     p.title ? el('h3', { textContent: p.title }) : null,
     el('button', { type: 'button', className: 'photo', title: 'Ampliar foto', onclick: () => { $('#zoom img').src = src; $('#zoom').showModal(); } },
       el('img', { src, alt: p.title || 'Foto de ' + p.author, loading: 'lazy' })),
@@ -223,18 +244,24 @@ async function loadFeed(more) {
 }
 $('#pickPhoto').onclick = e => run(async () => {
   const src = await call('pickPhoto');
-  if (src) { $('#preview').src = src; $('#preview').hidden = false; }
+  if (src) showPreview(src);
 }, e.currentTarget);
+function showPreview(src) {
+  $('#preview').src = src || '';
+  $('#preview').hidden = !src;
+  $('#pickText').hidden = !!src;
+}
 $('#postForm').onsubmit = e => {
   e.preventDefault();
   const f = e.target;
   run(async () => {
     await call('publish', f.elements.title.value, f.elements.body.value);
-    f.reset(); $('#preview').hidden = true;
+    f.reset(); showPreview();
     toast('Publicado!');
     await loadFeed();
   }, e.submitter);
 };
+$('#reload').onclick = e => run(() => loadFeed(), e.currentTarget);
 $('#morePosts').onclick = e => run(() => loadFeed(true), e.currentTarget);
 $('#zoom').onclick = () => $('#zoom').close();
 api.on('progress', p => {
@@ -243,6 +270,8 @@ api.on('progress', p => {
   $('#barText').textContent = p.total ? `${p.label} ${p.done}/${p.total}` : p.label;
   p.total ? $('#barValue').value = p.done / p.total : $('#barValue').removeAttribute('value');
 });
+$('#copyLog').onclick = () => run(async () => { await navigator.clipboard.writeText(logText); toast('Registro copiado.'); });
+$('#clearLog').onclick = () => { logText = ''; $('#log').textContent = ''; };
 api.on('log', t => { logText = (logText + t).slice(-60000); logTimer ||= setTimeout(drawLog, 250); });
 api.on('exit', msg => { if (msg) toast(msg); run(refresh); });
 
