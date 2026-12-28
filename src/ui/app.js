@@ -124,6 +124,7 @@ $('#nav').onclick = e => {
   if (v === 'skin') drawSkin();
   if (v === 'mods' && !$('#results').childElementCount) run(() => search());
   if (v === 'console' && logText) drawLog();
+  if (v === 'media') run(() => loadFeed());
   saveEnergy();
 };
 $('#addMs').onclick = e => run(act('addMicrosoft'), e.currentTarget);
@@ -182,6 +183,59 @@ $('#settingsForm').onsubmit = e => {
   const f = e.target.elements;
   run(async () => { await act('settings', { ram: f.ram.value, width: f.width.value, height: f.height.value, java: f.java.value.trim(), hide: f.hide.checked })(); toast('Configurações salvas.'); });
 };
+const when = d => new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+let lastPost = null, feedSeq = 0;
+function postCard(p) {
+  const src = 'data:image/jpeg;base64,' + p.image;
+  const box = el('div', { className: 'comments', hidden: true }), list = el('div');
+  const input = el('input', { placeholder: 'Escreva um comentário', maxLength: 300, required: true });
+  const drawComments = async () => {
+    const all = await call('comments', p.id);
+    count.textContent = `Comentários (${all.length})`;
+    list.replaceChildren(...all.map(c => el('p', {}, el('b', { textContent: c.author + ' ' }), c.body)));
+  };
+  const like = btn('', async () => { Object.assign(p, await call('like', p.id)); drawLike(); });
+  const drawLike = () => { like.textContent = `${p.liked ? '♥' : '♡'} ${p.likes}`; like.classList.toggle('pri', p.liked); like.setAttribute('aria-pressed', p.liked); };
+  drawLike();
+  const count = btn(`Comentários (${p.comments})`, async () => { box.hidden = !box.hidden; if (!box.hidden) await drawComments(); });
+  box.append(list, el('form', { className: 'row', onsubmit: e => { e.preventDefault(); run(async () => { await call('comment', p.id, input.value); input.value = ''; await drawComments(); }, e.submitter); } },
+    Object.assign(input, { className: 'grow' }), el('button', { className: 'btn sm', textContent: 'Enviar' })));
+  const card = el('article', { className: 'post' },
+    el('small', { textContent: `${p.author} · ${when(p.created_at)}` }),
+    p.title ? el('h3', { textContent: p.title }) : null,
+    el('button', { type: 'button', className: 'photo', title: 'Ampliar foto', onclick: () => { $('#zoom img').src = src; $('#zoom').showModal(); } },
+      el('img', { src, alt: p.title || 'Foto de ' + p.author, loading: 'lazy' })),
+    p.body ? el('p', { textContent: p.body }) : null,
+    el('div', { className: 'row' }, like, count, p.mine ? btn('Apagar', async () => { if (confirm('Apagar este post?')) { await call('deletePost', p.id); card.remove(); } }) : null),
+    box);
+  return card;
+}
+async function loadFeed(more) {
+  const s = ++feedSeq;
+  const posts = await call('feed', more ? lastPost : null);
+  if (s !== feedSeq) return;
+  if (posts.length) lastPost = posts[posts.length - 1].id;
+  const cards = posts.map(postCard);
+  if (more) $('#feed').append(...cards);
+  else $('#feed').replaceChildren(...(cards.length ? cards : [el('p', { className: 'muted', textContent: 'Nenhuma foto ainda. Publique a primeira!' })]));
+  $('#morePosts').hidden = posts.length < 8;
+}
+$('#pickPhoto').onclick = e => run(async () => {
+  const src = await call('pickPhoto');
+  if (src) { $('#preview').src = src; $('#preview').hidden = false; }
+}, e.currentTarget);
+$('#postForm').onsubmit = e => {
+  e.preventDefault();
+  const f = e.target;
+  run(async () => {
+    await call('publish', f.elements.title.value, f.elements.body.value);
+    f.reset(); $('#preview').hidden = true;
+    toast('Publicado!');
+    await loadFeed();
+  }, e.submitter);
+};
+$('#morePosts').onclick = e => run(() => loadFeed(true), e.currentTarget);
+$('#zoom').onclick = () => $('#zoom').close();
 api.on('progress', p => {
   $('#bar').hidden = !p;
   if (!p) return;

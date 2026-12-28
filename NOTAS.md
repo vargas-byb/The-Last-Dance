@@ -4,6 +4,9 @@
 
 O Windows pode mostrar "O Windows protegeu o computador" porque o app não é assinado: **Mais informações → Executar assim mesmo**.
 
+## Novidades da 0.0.4
+- Aba Mídias: publique fotos com título e descrição, curta, comente e amplie
+
 ## Novidades da 0.0.3
 - Forge e NeoForge (instalados sozinhos na primeira vez), inclusive modpacks
 - Catálogo de mods com categorias, ordenação e "Carregar mais"

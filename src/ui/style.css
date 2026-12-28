@@ -71,3 +71,13 @@ dialog{margin:auto;max-width:420px;padding:24px;border:1px solid var(--line);bor
 dialog::backdrop{background:#000a}dialog h2{font-size:21px}dialog .row{justify-content:flex-end;margin:0}
 .idle .cube{animation-play-state:paused}
 #more{display:block;margin:12px auto 0}
+
+#postForm,#feed{display:grid;gap:12px;max-width:560px}#postForm{margin-bottom:24px;justify-items:start}#postForm input,#postForm textarea{width:100%}#postForm .row{margin:0}
+textarea{font:inherit;color:inherit;background:var(--hi);border:1px solid transparent;border-radius:12px;padding:9px 12px;resize:vertical}
+#preview{max-width:100%;max-height:220px;border-radius:12px}
+.post{display:grid;gap:10px;background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:14px;overflow-wrap:anywhere;min-width:0}
+.post small{color:var(--mu)}.post h3{margin:0}.post .row{margin:0}
+.photo{background:var(--bg);border:0;border-radius:12px;overflow:hidden;cursor:zoom-in}.photo img{display:block;width:100%;max-height:420px;object-fit:contain}
+.comments{display:grid;gap:10px}.comments[hidden]{display:none}.comments>div{max-height:200px;overflow:auto}
+#zoom{max-width:94vw;max-height:94vh;padding:8px;cursor:zoom-out}#zoom img{display:block;max-width:calc(94vw - 18px);max-height:calc(94vh - 18px)}
+#more,#morePosts{margin-top:12px}

@@ -15,6 +15,7 @@
     <button data-v="instances"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Instâncias</button>
     <button data-v="mods"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 13h7v7h-7zM4 13h7v7H4zM16.5 3.5v8M12.5 7.5h8"/></svg>Mods e pacotes</button>
     <button data-v="skin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v6H9zM6 13h12v8H6zM10 13v8M14 13v8"/></svg>Skin</button>
+    <button data-v="media"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 17l5-5 4 4 3-3 4 4M15 8h2v2h-2z"/></svg>Mídias</button>
     <button data-v="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4h4V5zM6 15v4h4v-4z"/></svg>Configurações</button>
     <button data-v="console"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM7 9l3 3-3 3M13 15h4"/></svg>Console</button>
   </nav>
@@ -86,6 +87,19 @@
     </div>
   </section>
 
+  <section id="media" class="view">
+    <h2>Mídias</h2>
+    <form id="postForm">
+      <div class="row"><button type="button" class="btn" id="pickPhoto">Escolher foto</button><span class="muted-text">Tudo o que você publicar fica visível para todos os jogadores.</span></div>
+      <img id="preview" alt="Prévia da foto" hidden>
+      <input name="title" placeholder="Título" maxlength="80" aria-label="Título">
+      <textarea name="body" placeholder="Descrição (opcional)" maxlength="500" rows="2" aria-label="Descrição"></textarea>
+      <button class="btn pri">Publicar</button>
+    </form>
+    <div id="feed"></div>
+    <button type="button" class="btn" id="morePosts" hidden>Carregar mais</button>
+  </section>
+
   <section id="settings" class="view">
     <h2>Configurações</h2>
     <fieldset id="themes">
@@ -118,6 +132,7 @@
   <p class="muted" id="updateText"></p>
   <form method="dialog" class="row"><button class="btn" value="no">Não</button><button class="btn pri" value="yes">Sim</button></form>
 </dialog>
+<dialog id="zoom" aria-label="Foto ampliada"><img alt=""></dialog>
 <div id="toast" role="status"></div>
 <script src="app.js"></script>
 </body>

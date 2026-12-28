@@ -22,6 +22,7 @@
 - **Mods:** mods, modpacks, shaders e texturas do [Modrinth](https://modrinth.com), com categorias e ordenação
 - **Pacotes prontos:** FPS e extras (zoom, HUD), conforme o loader
 - **Contas:** Microsoft ou local
+- **Mídias:** feed de fotos entre jogadores, com curtidas e comentários
 - **Skins:** PNG próprio, Steve, Alex e capas da conta Microsoft
 - **Temas:** The Last Dance, Preto e Branco
 - **Conforto:** Java oficial automático, entrada direta em servidor e aviso de atualização

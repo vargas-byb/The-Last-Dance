@@ -1,6 +1,6 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, nativeImage } = require('electron');
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const game = require('./core/game'), auth = require('./core/auth'), mods = require('./core/mods'), update = require('./core/update'), forge = require('./core/forge');
+const game = require('./core/game'), auth = require('./core/auth'), mods = require('./core/mods'), update = require('./core/update'), forge = require('./core/forge'), social = require('./core/social');
 
 const BACKGROUNDS = { lastdance: '#100a1c', dark: '#000000', light: '#ffffff' };
 let win, running = null, busy = false, updateUrl = null;
@@ -21,7 +21,7 @@ const need = (v, msg) => { if (!v) throw new Error(msg); return v; };
 const dataUrl = file => file && fs.existsSync(file) ? 'data:image/png;base64,' + fs.readFileSync(file).toString('base64') : null;
 
 function view() {
-  return { ...state, version: app.getVersion(), totalRam: game.totalRam(), running: !!running,
+  return { ...state, socialKey: undefined, version: app.getVersion(), totalRam: game.totalRam(), running: !!running,
     accounts: state.accounts.map(({ token, refresh, ...a }) => ({ ...a, localSkin: dataUrl(state.skins[a.uuid]?.file) })) };
 }
 function newInstance({ name, mc, loader, loaderVersion }) {
@@ -113,7 +113,42 @@ async function applySkin(a, file, slim) {
   save();
 }
 
+/** Identifica este PC no feed (para curtir e apagar os próprios posts). */
+function socialKey() {
+  if (!state.socialKey) { state.socialKey = crypto.randomBytes(32).toString('hex'); save(); }
+  return state.socialKey;
+}
+const nick = () => need(acc(), 'Adicione uma conta primeiro').name;
+let photo = null;
+
+/** Abre uma foto, reduz para até 1280px e converte para JPEG. */
+async function pickPhoto() {
+  const r = await dialog.showOpenDialog(win, { filters: [{ name: 'Fotos', extensions: ['png', 'jpg', 'jpeg'] }], properties: ['openFile'] });
+  if (r.canceled) return null;
+  need(fs.statSync(r.filePaths[0]).size < 30e6, 'A foto é grande demais (máximo 30 MB).');
+  let img = nativeImage.createFromPath(r.filePaths[0]);
+  need(!img.isEmpty(), 'Não consegui abrir essa imagem.');
+  const { width, height } = img.getSize();
+  if (Math.max(width, height) > 1280) img = img.resize(width >= height ? { width: 1280, quality: 'best' } : { height: 1280, quality: 'best' });
+  let jpg;
+  for (const q of [82, 65, 45]) { jpg = img.toJPEG(q); if (jpg.length < 500000) break; }
+  need(jpg.length < 500000, 'Não consegui reduzir essa foto. Tente outra.');
+  photo = jpg.toString('base64');
+  return 'data:image/jpeg;base64,' + photo;
+}
+
 const handlers = {
+  pickPhoto,
+  feed: before => social.rpc('feed', { p_key: socialKey(), p_before: before || null }),
+  publish: async (title, body) => {
+    need(photo, 'Escolha uma foto');
+    await social.rpc('publish', { p_key: socialKey(), p_author: nick(), p_title: String(title), p_body: String(body), p_image: photo });
+    photo = null;
+  },
+  like: id => social.rpc('toggle_like', { p_key: socialKey(), p_post: id }),
+  comments: id => social.rpc('list_comments', { p_post: id }),
+  comment: (id, text) => social.rpc('add_comment', { p_key: socialKey(), p_author: nick(), p_post: id, p_body: String(text) }),
+  deletePost: id => social.rpc('delete_post', { p_key: socialKey(), p_post: id }),
   state: view,
   versions: async () => (await game.manifest()).versions.map(({ id, type }) => ({ id, type })),
   addLocal: name => addAccount(auth.offline(name)),
