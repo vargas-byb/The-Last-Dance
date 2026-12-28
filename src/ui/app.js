@@ -124,7 +124,7 @@ $('#nav').onclick = e => {
   if (v === 'skin') drawSkin();
   if (v === 'mods' && !$('#results').childElementCount) run(() => search());
   if (v === 'console' && logText) drawLog();
-  if (v === 'media') run(() => loadFeed());
+  if (v === 'media' && Date.now() - feedAt > 60000) run(() => loadFeed());
   saveEnergy();
 };
 $('#addMs').onclick = e => run(act('addMicrosoft'), e.currentTarget);
@@ -184,7 +184,7 @@ $('#settingsForm').onsubmit = e => {
   run(async () => { await act('settings', { ram: f.ram.value, width: f.width.value, height: f.height.value, java: f.java.value.trim(), hide: f.hide.checked })(); toast('Configurações salvas.'); });
 };
 const when = d => new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-let lastPost = null, feedSeq = 0;
+let lastPost = null, feedSeq = 0, feedAt = 0;
 function postCard(p) {
   const src = 'data:image/jpeg;base64,' + p.image;
   const box = el('div', { className: 'comments', hidden: true }), list = el('div');
@@ -214,6 +214,7 @@ async function loadFeed(more) {
   const s = ++feedSeq;
   const posts = await call('feed', more ? lastPost : null);
   if (s !== feedSeq) return;
+  if (!more) feedAt = Date.now();
   if (posts.length) lastPost = posts[posts.length - 1].id;
   const cards = posts.map(postCard);
   if (more) $('#feed').append(...cards);
@@ -246,5 +247,19 @@ api.on('log', t => { logText = (logText + t).slice(-60000); logTimer ||= setTime
 api.on('exit', msg => { if (msg) toast(msg); run(refresh); });
 
 async function loadVersions() { versions = await call('versions'); drawVersions(); }
-run(checkUpdate);
+async function checkUpdate(manual) {
+  const status = $('#updateStatus');
+  if (manual) status.textContent = 'Verificando...';
+  let u;
+  try { u = await call('checkUpdate'); }
+  catch (e) { if (manual) status.textContent = e.message; return; }
+  status.textContent = u.newer ? `Nova versão disponível: ${u.latest}` : manual ? 'Você já está na versão mais recente.' : '';
+  if (!u.newer) return;
+  $('#updateText').textContent = `A versão ${u.latest} está disponível (você tem a ${u.current}).`;
+  $('#updateDialog').returnValue = '';
+  $('#updateDialog').showModal();
+}
+$('#checkUpdate').onclick = e => run(() => checkUpdate(true), e.currentTarget);
+$('#updateDialog').onclose = () => { if ($('#updateDialog').returnValue === 'yes') run(() => call('update')); };
+run(() => checkUpdate());
 run(async () => { await refresh(); await loadVersions(); });

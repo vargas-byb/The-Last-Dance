@@ -4,6 +4,12 @@
 
 O Windows pode mostrar "O Windows protegeu o computador" porque o app não é assinado: **Mais informações → Executar assim mesmo**.
 
+## Novidades da 0.0.5
+- Corrigida a verificação de atualizações (quem usa versão anterior precisa baixar esta manualmente)
+- O jogo abre mais rápido e a janela não trava ao conferir arquivos
+- Launcher mais leve: blocos da tela inicial parados e feed sem recarregar a cada clique
+- Corrigidos downloads repetidos, mod de skin duplicado e risco de perder as contas numa queda
+
 ## Novidades da 0.0.4
 - Aba Mídias: publique fotos com título e descrição, curta, comente e amplie
 

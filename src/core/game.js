@@ -100,7 +100,7 @@ async function assets(root, ver, gameDir, step) {
   const data = JSON.parse(fs.readFileSync(file));
   const objs = Object.entries(data.objects);
   const at = h => path.join(dir, 'objects', h.slice(0, 2), h);
-  await pool(objs, ([, o]) => download(`https://resources.download.minecraft.net/${o.hash.slice(0, 2)}/${o.hash}`, at(o.hash), o.hash), 24, step);
+  await pool(objs, ([, o]) => download(`https://resources.download.minecraft.net/${o.hash.slice(0, 2)}/${o.hash}`, at(o.hash), o.hash, o.size), 24, step);
   let legacy = path.join(dir, 'virtual', idx.id);
   if (data.virtual || data.map_to_resources) {
     if (data.map_to_resources) legacy = path.join(gameDir, 'resources');
@@ -163,7 +163,7 @@ async function launch({ root, gameDir, mc, loader = 'vanilla', loaderVersion, ac
     assets_root: path.join(root, 'assets'), game_assets: legacy, assets_index_name: ver.assetIndex.id,
     natives_directory: nativesDir, library_directory: path.join(root, 'libraries'),
     classpath: [...cp, jar].join(path.delimiter), classpath_separator: path.delimiter,
-    launcher_name: 'TheLastDance', launcher_version: '0.0.1',
+    launcher_name: 'TheLastDance', launcher_version: require("../../package.json").version,
     resolution_width: width, resolution_height: height, quickPlayMultiplayer: server || '',
   };
   const features = { has_custom_resolution: true, is_quick_play_multiplayer: !!server };

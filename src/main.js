@@ -12,9 +12,15 @@ let state = { accounts: [], account: null, instances: [], instance: null, settin
 
 const seal = s => safeStorage.isEncryptionAvailable() ? 'enc:' + safeStorage.encryptString(s).toString('base64') : s;
 const open = s => s?.startsWith('enc:') ? safeStorage.decryptString(Buffer.from(s.slice(4), 'base64')) : s;
-const save = () => { fs.mkdirSync(data(), { recursive: true }); fs.writeFileSync(stateFile(), JSON.stringify(state, null, 2)); };
+// Grava num arquivo temporário e renomeia: uma queda no meio não apaga as contas.
+const save = () => { fs.mkdirSync(data(), { recursive: true }); fs.writeFileSync(stateFile() + '.tmp', JSON.stringify(state, null, 2)); fs.renameSync(stateFile() + '.tmp', stateFile()); };
 const send = (ch, v) => win && !win.isDestroyed() && win.webContents.send(ch, v);
-const progress = p => send('progress', p);
+let lastProgress = 0;
+const progress = p => {
+  if (p && p.done < p.total && Date.now() - lastProgress < 100) return;
+  lastProgress = p ? Date.now() : 0;
+  send('progress', p);
+};
 const inst = () => state.instances.find(i => i.id === state.instance);
 const acc = () => state.accounts.find(a => a.uuid === state.account);
 const need = (v, msg) => { if (!v) throw new Error(msg); return v; };
@@ -80,7 +86,7 @@ async function play(server) {
       const to = path.join(dir, 'CustomSkinLoader', 'LocalSkin', 'skins', a.name + '.png');
       fs.mkdirSync(path.dirname(to), { recursive: true });
       fs.copyFileSync(skin.file, to);
-      try { await mods.install(dir, 'customskinloader', 'mod', i.mc, i.loader); }
+      try { if (!mods.list(dir).some(f => /customskinloader/i.test(f.file))) await mods.install(dir, 'customskinloader', 'mod', i.mc, i.loader); }
       catch (e) { send('log', 'Skin local indisponível: ' + e.message + '\n'); }
     }
     const { ram, width, height, java, hide } = state.settings;
@@ -214,6 +220,7 @@ const handlers = {
 
 app.whenReady().then(() => {
   if (!app.requestSingleInstanceLock()) return app.quit();
+  app.on('second-instance', () => { if (win) { win.restore(); win.focus(); } });
   try { state = { ...state, ...JSON.parse(fs.readFileSync(stateFile())) }; } catch {}
   if (!Object.hasOwn(BACKGROUNDS, state.settings.theme)) state.settings.theme = 'lastdance';
   ipcMain.handle('call', async (_e, name, ...args) => {

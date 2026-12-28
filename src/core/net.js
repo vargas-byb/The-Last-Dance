@@ -4,7 +4,7 @@ const UA = 'byb-dev/the-last-dance (byb.dev.br)';
 async function req(url, opts = {}, tries = 3) {
   for (let i = 1; ; i++) {
     try {
-      const r = await fetch(url, { ...opts, headers: { 'User-Agent': UA, ...opts.headers } });
+      const r = await fetch(url, { signal: AbortSignal.timeout(300000), ...opts, headers: { 'User-Agent': UA, ...opts.headers } });
       if (r.status >= 500 && i < tries) throw new Error('HTTP ' + r.status);
       return r;
     } catch (e) {
@@ -18,17 +18,26 @@ async function json(url, opts) {
   if (!r.ok) throw new Error(`HTTP ${r.status} em ${new URL(url).host}`);
   return r.json();
 }
-const sha1 = f => crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex');
+// Leitura assíncrona: conferir arquivos não trava a janela.
+const sha1 = async f => crypto.createHash('sha1').update(await fs.promises.readFile(f)).digest('hex');
 
-async function download(url, dest, hash) {
-  if (fs.existsSync(dest) && (!hash || sha1(dest) === hash)) return dest;
+const active = new Map();
+/** Dois pedidos para o mesmo arquivo viram um só download. */
+function download(url, dest, hash, size) {
+  if (!active.has(dest)) active.set(dest, fetchFile(url, dest, hash, size).finally(() => active.delete(dest)));
+  return active.get(dest);
+}
+async function fetchFile(url, dest, hash, size) {
+  const have = await fs.promises.stat(dest).catch(() => null);
+  // Com o tamanho conhecido, basta compará-lo (milhares de sons e texturas a cada abertura).
+  if (have && (size ? have.size === size : !hash || await sha1(dest) === hash)) return dest;
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   for (let i = 1; ; i++) {
     try {
       const r = await req(url);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       fs.writeFileSync(dest + '.part', Buffer.from(await r.arrayBuffer()));
-      if (hash && sha1(dest + '.part') !== hash) throw new Error('arquivo corrompido');
+      if (hash && await sha1(dest + '.part') !== hash) throw new Error('arquivo corrompido');
       fs.renameSync(dest + '.part', dest);
       return dest;
     } catch (e) {
