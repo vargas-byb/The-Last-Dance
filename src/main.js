@@ -1,9 +1,9 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage } = require('electron');
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const game = require('./core/game'), auth = require('./core/auth'), mods = require('./core/mods');
+const game = require('./core/game'), auth = require('./core/auth'), mods = require('./core/mods'), update = require('./core/update');
 
 const BACKGROUNDS = { lastdance: '#100a1c', dark: '#000000', light: '#ffffff' };
-let win, running = null, busy = false;
+let win, running = null, busy = false, updateUrl = null;
 const data = () => app.getPath('userData');
 const root = () => path.join(data(), 'minecraft');
 const gameDir = id => path.join(data(), 'instances', id);
@@ -21,7 +21,7 @@ const need = (v, msg) => { if (!v) throw new Error(msg); return v; };
 const dataUrl = file => file && fs.existsSync(file) ? 'data:image/png;base64,' + fs.readFileSync(file).toString('base64') : null;
 
 function view() {
-  return { ...state, totalRam: game.totalRam(), running: !!running,
+  return { ...state, version: app.getVersion(), totalRam: game.totalRam(), running: !!running,
     accounts: state.accounts.map(({ token, refresh, ...a }) => ({ ...a, localSkin: dataUrl(state.skins[a.uuid]?.file) })) };
 }
 function newInstance({ name, mc, loader }) {
@@ -118,6 +118,8 @@ const handlers = {
     save();
   },
   theme: t => { need(Object.hasOwn(BACKGROUNDS, t), 'Tema desconhecido'); state.settings.theme = t; win.setBackgroundColor(BACKGROUNDS[t]); save(); },
+  checkUpdate: async () => { const { url, ...info } = await update.check(app.getVersion()); updateUrl = url; return info; },
+  update: () => { need(updateUrl, 'Nenhuma atualização encontrada'); return shell.openExternal(updateUrl); },
   play, stop: () => { running?.kill(); },
   search: (q, type) => mods.search(String(q), type, inst()?.mc, inst()?.loader || 'fabric'),
   install: async (id, type) => {

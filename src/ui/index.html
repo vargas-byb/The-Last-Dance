@@ -90,6 +90,9 @@
       <label class="theme"><input type="radio" name="theme" value="dark"><span class="swatch" data-theme="dark"><i></i><i></i><i></i></span><b>Preto</b><small>Monocromático</small></label>
       <label class="theme"><input type="radio" name="theme" value="light"><span class="swatch" data-theme="light"><i></i><i></i><i></i></span><b>Branco</b><small>Claro, para o dia</small></label>
     </fieldset>
+    <h3>Atualizações</h3>
+    <div class="row"><span id="version" class="muted-text"></span><button type="button" class="btn" id="checkUpdate">Verificar atualizações</button></div>
+    <p class="muted" id="updateStatus" role="status"></p>
     <h3>Jogo</h3>
     <form id="settingsForm">
       <label>Memória do jogo: <b id="ramValue"></b><input type="range" name="ram" min="1024" step="512"></label>
@@ -106,6 +109,11 @@
 </pre>
   </section>
 </main>
+<dialog id="updateDialog" aria-labelledby="updateTitle">
+  <h2 id="updateTitle">Deseja atualizar o launcher?</h2>
+  <p class="muted" id="updateText"></p>
+  <form method="dialog" class="row"><button class="btn" value="no">Não</button><button class="btn pri" value="yes">Sim</button></form>
+</dialog>
 <div id="toast" role="status"></div>
 <script src="assets/skinview3d.bundle.js"></script>
 <script src="app.js"></script>
