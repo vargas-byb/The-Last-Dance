@@ -7,7 +7,7 @@ const game = require('../src/core/game'), auth = require('../src/core/auth'), mo
   const mc = want || (await game.manifest()).latest.release;
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'tld-'));
   const gameDir = path.join(base, 'instance');
-  if (loader !== 'vanilla') {
+  if (loader === 'fabric' || loader === 'quilt') {
     const skipped = await mods.preset(gameDir, 'boost', mc, loader, () => {});
     console.log('Pacote de FPS, sem versão:', skipped.join(', ') || 'nenhum');
   }

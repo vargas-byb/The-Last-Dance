@@ -1,6 +1,6 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage } = require('electron');
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const game = require('./core/game'), auth = require('./core/auth'), mods = require('./core/mods'), update = require('./core/update');
+const game = require('./core/game'), auth = require('./core/auth'), mods = require('./core/mods'), update = require('./core/update'), forge = require('./core/forge');
 
 const BACKGROUNDS = { lastdance: '#100a1c', dark: '#000000', light: '#ffffff' };
 let win, running = null, busy = false, updateUrl = null;
@@ -24,10 +24,11 @@ function view() {
   return { ...state, version: app.getVersion(), totalRam: game.totalRam(), running: !!running,
     accounts: state.accounts.map(({ token, refresh, ...a }) => ({ ...a, localSkin: dataUrl(state.skins[a.uuid]?.file) })) };
 }
-function newInstance({ name, mc, loader }) {
+function newInstance({ name, mc, loader, loaderVersion }) {
   need(mc, 'Escolha a versão');
   const id = crypto.randomUUID();
-  state.instances.push({ id, name: String(name || mc).slice(0, 40), mc, loader: ['fabric', 'quilt'].includes(loader) ? loader : 'vanilla' });
+  state.instances.push({ id, name: String(name || mc).slice(0, 40), mc, loader: ['fabric', 'quilt', 'forge', 'neoforge'].includes(loader) ? loader : 'vanilla',
+    loaderVersion: /^[\w.+-]+$/.test(loaderVersion || '') ? loaderVersion : undefined });
   state.instance = id;
   fs.mkdirSync(gameDir(id), { recursive: true });
   save();
@@ -83,7 +84,7 @@ async function play(server) {
       catch (e) { send('log', 'Skin local indisponível: ' + e.message + '\n'); }
     }
     const { ram, width, height, java, hide } = state.settings;
-    const child = await game.launch({ root: root(), gameDir: dir, mc: i.mc, loader: i.loader, account, ram, width, height, javaPath: java, server: server?.trim(), onProgress: progress });
+    const child = await game.launch({ root: root(), gameDir: dir, mc: i.mc, loader: i.loader, loaderVersion: i.loaderVersion, account, ram, width, height, javaPath: java, server: server?.trim(), onProgress: progress });
     running = child;
     const out = d => send('log', String(d).replaceAll(account.token || '\0', '***'));
     child.stdout.on('data', out);
@@ -93,6 +94,23 @@ async function play(server) {
     child.on('exit', code => end(code ? `O jogo fechou com erro (código ${code}). Veja o Console.` : null));
     child.on('spawn', () => hide && win.minimize());
   } finally { busy = false; progress(null); }
+}
+
+async function applySkin(a, file, slim) {
+  const buf = fs.readFileSync(file);
+  need(buf.length > 24 && buf.length < 1e6 && buf.toString('ascii', 1, 4) === 'PNG' && buf.readUInt32BE(16) === 64 && [32, 64].includes(buf.readUInt32BE(20)), 'A skin precisa ser um PNG 64x64 (ou 64x32).');
+  if (a.type === 'msa') {
+    const { token } = await fresh(a);
+    await auth.setSkin(token, file, slim);
+    Object.assign(a, await auth.profile(token));
+  } else {
+    const to = path.join(data(), 'skins', a.uuid + '.png');
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.writeFileSync(to, buf);
+    state.skins[a.uuid] = { file: to };
+    a.slim = !!slim;
+  }
+  save();
 }
 
 const handlers = {
@@ -121,7 +139,8 @@ const handlers = {
   checkUpdate: async () => { const { url, ...info } = await update.check(app.getVersion()); updateUrl = url; return info; },
   update: () => { need(updateUrl, 'Nenhuma atualização encontrada'); return shell.openExternal(updateUrl); },
   play, stop: () => { running?.kill(); },
-  search: (q, type) => mods.search(String(q), type, inst()?.mc, inst()?.loader || 'fabric'),
+  search: (q, type, opts) => mods.search(String(q), type, inst()?.mc, inst()?.loader || 'fabric', opts),
+  loaderVersions: loader => forge.supported(loader === 'neoforge' ? 'neoforge' : 'forge'),
   install: async (id, type) => {
     if (type === 'modpack') return mods.modpack(path.join(data(), 'cache'), id, newInstance, progress).finally(() => progress(null));
     const i = need(inst(), 'Crie uma instância primeiro');
@@ -139,20 +158,12 @@ const handlers = {
     const a = need(acc(), 'Adicione uma conta primeiro');
     const r = await dialog.showOpenDialog(win, { filters: [{ name: 'Skin PNG', extensions: ['png'] }], properties: ['openFile'] });
     if (r.canceled) return;
-    const buf = fs.readFileSync(r.filePaths[0]);
-    need(buf.length > 24 && buf.length < 1e6 && buf.toString('ascii', 1, 4) === 'PNG' && buf.readUInt32BE(16) === 64 && [32, 64].includes(buf.readUInt32BE(20)), 'A skin precisa ser um PNG 64x64 (ou 64x32).');
-    if (a.type === 'msa') {
-      const { token } = await fresh(a);
-      await auth.setSkin(token, r.filePaths[0], slim);
-      Object.assign(a, await auth.profile(token));
-    } else {
-      const to = path.join(data(), 'skins', a.uuid + '.png');
-      fs.mkdirSync(path.dirname(to), { recursive: true });
-      fs.writeFileSync(to, buf);
-      state.skins[a.uuid] = { file: to };
-      a.slim = !!slim;
-    }
-    save();
+    await applySkin(a, r.filePaths[0], slim);
+  },
+  defaultSkin: async name => {
+    const a = need(acc(), 'Adicione uma conta primeiro');
+    need(['steve', 'alex'].includes(name), 'Skin desconhecida');
+    await applySkin(a, await game.defaultSkin(root(), name), name === 'alex');
   },
   resetSkin: async () => {
     const a = need(acc(), 'Adicione uma conta primeiro');

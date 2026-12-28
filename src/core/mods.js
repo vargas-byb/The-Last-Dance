@@ -3,16 +3,23 @@ const AdmZip = require('adm-zip');
 const { json, download, pool, inside } = require('./net');
 const API = 'https://api.modrinth.com/v2';
 const FOLDER = { mod: 'mods', resourcepack: 'resourcepacks', shader: 'shaderpacks' };
-const PRESETS = {
+const FABRIC = {
   boost: ['fabric-api', 'sodium', 'lithium', 'ferrite-core', 'entityculling', 'immediatelyfast', 'iris'],
   extras: ['fabric-api', 'modmenu', 'zoomify', 'appleskin', 'betterf3', 'dynamic-fps'],
 };
+const EXTRAS = ['appleskin', 'jei', 'dynamic-fps'];
+const PRESETS = {
+  fabric: FABRIC, quilt: FABRIC,
+  forge: { boost: ['embeddium', 'ferrite-core', 'entityculling', 'immediatelyfast', 'oculus'], extras: EXTRAS },
+  neoforge: { boost: ['sodium', 'lithium', 'ferrite-core', 'entityculling', 'immediatelyfast', 'iris'], extras: EXTRAS },
+};
 
-async function search(query, type, mc, loader) {
+async function search(query, type, mc, loader, { category, sort = 'relevance', offset = 0 } = {}) {
   const facets = [[`project_type:${type}`]];
   if (type !== 'modpack' && mc) facets.push([`versions:${mc}`]);
   if (type === 'mod') facets.push([`categories:${loader}`]);
-  const r = await json(`${API}/search?` + new URLSearchParams({ query, limit: 30, facets: JSON.stringify(facets) }));
+  if (category) facets.push([`categories:${category}`]);
+  const r = await json(`${API}/search?` + new URLSearchParams({ query, limit: 30, offset, index: sort, facets: JSON.stringify(facets) }));
   return r.hits.map(h => ({ id: h.project_id, title: h.title, description: h.description, icon: h.icon_url, downloads: h.downloads }));
 }
 
@@ -27,7 +34,7 @@ async function best(id, mc, loader, type) {
 async function install(gameDir, id, type, mc, loader, seen = new Set()) {
   if (seen.has(id)) return;
   seen.add(id);
-  if (type === 'mod' && loader === 'vanilla') throw new Error('Mods precisam de uma instância Fabric ou Quilt.');
+  if (type === 'mod' && loader === 'vanilla') throw new Error('Mods precisam de uma instância com loader (Fabric, Quilt, Forge ou NeoForge).');
   const v = await best(id, mc, loader, type);
   if (!v) throw new Error(`Sem versão compatível com ${mc}`);
   const f = v.files.find(x => x.primary) || v.files[0];
@@ -37,7 +44,7 @@ async function install(gameDir, id, type, mc, loader, seen = new Set()) {
 }
 
 async function preset(gameDir, name, mc, loader, onProgress) {
-  const slugs = PRESETS[name], skipped = [], seen = new Set();
+  const slugs = PRESETS[loader][name], skipped = [], seen = new Set();
   let i = 0;
   for (const s of slugs) {
     onProgress({ label: 'Instalando ' + s, done: i++, total: slugs.length });
@@ -72,9 +79,8 @@ async function modpack(cacheDir, id, makeInstance, onProgress) {
   const zip = new AdmZip(file);
   const index = JSON.parse(zip.readAsText('modrinth.index.json'));
   const d = index.dependencies;
-  const loader = d['fabric-loader'] ? 'fabric' : d['quilt-loader'] ? 'quilt' : d.forge || d.neoforge ? null : 'vanilla';
-  if (!loader) throw new Error('Modpacks Forge/NeoForge ainda não são suportados nesta beta.');
-  const gameDir = makeInstance({ mc: d.minecraft, loader, name: index.name });
+  const [loader, key] = [['fabric', 'fabric-loader'], ['quilt', 'quilt-loader'], ['forge', 'forge'], ['neoforge', 'neoforge']].find(([, k]) => d[k]) || ['vanilla'];
+  const gameDir = makeInstance({ mc: d.minecraft, loader, loaderVersion: d[key], name: index.name });
   await pool(index.files.filter(x => x.env?.client !== 'unsupported'), x => {
     const url = x.downloads[0];
     if (!url.startsWith('https://')) throw new Error('Link inseguro no modpack');

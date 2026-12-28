@@ -1,6 +1,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const AdmZip = require('adm-zip');
 const { json, download, pool, inside } = require('./net');
+const forge = require('./forge');
 
 const MOJANG = 'https://piston-meta.mojang.com';
 const LOADERS = { fabric: 'https://meta.fabricmc.net/v2', quilt: 'https://meta.quiltmc.org/v3' };
@@ -33,17 +34,27 @@ async function cached(file, get) {
   }
 }
 
-async function resolve(root, mc, loader) {
+async function resolve(root, mc, loader, loaderVersion, javaPath, onProgress) {
   const base = await cached(path.join(root, 'versions', mc, mc + '.json'), async () => {
     const v = (await manifest()).versions.find(x => x.id === mc);
     if (!v) throw new Error('Versão desconhecida: ' + mc);
     return json(v.url);
   });
+  if (loader === 'forge' || loader === 'neoforge') {
+    const getJava = () => javaPath || java(root, base, (done, total) => onProgress({ label: 'Java', done, total }));
+    const prof = await forge.profile(root, loader, mc, loaderVersion, getJava, onProgress);
+    const args = k => [...(base.arguments?.[k] || []), ...(prof.arguments?.[k] || [])];
+    // Os links antigos do Forge usam um endereço que não existe mais.
+    const libs = prof.libraries.map(l => l.url ? { ...l, url: l.url.replace(/^https?:\/\/files\.minecraftforge\.net\/maven\//, 'https://maven.minecraftforge.net/') } : l);
+    return { ...base, id: prof.id, mainClass: prof.mainClass, libraries: [...libs, ...base.libraries], ownJar: true,
+      arguments: base.arguments && { game: args('game'), jvm: args('jvm') },
+      minecraftArguments: prof.minecraftArguments || base.minecraftArguments };
+  }
   if (!LOADERS[loader]) return base;
   const prof = await cached(path.join(root, 'versions', `${loader}-${mc}`, 'profile.json'), async () => {
     const list = await json(`${LOADERS[loader]}/versions/loader/${encodeURIComponent(mc)}`);
     if (!list.length) throw new Error(`${loader} ainda não existe para ${mc}`);
-    const l = (list.find(x => x.loader.stable ?? !x.loader.version.includes('beta')) || list[0]).loader.version;
+    const l = loaderVersion || (list.find(x => x.loader.stable ?? !x.loader.version.includes('beta')) || list[0]).loader.version;
     return json(`${LOADERS[loader]}/versions/loader/${encodeURIComponent(mc)}/${l}/profile/json`);
   });
   const args = k => [...(base.arguments?.[k] || []), ...(prof.arguments?.[k] || [])];
@@ -128,13 +139,18 @@ async function java(root, ver, step) {
 }
 
 /** Instala o que faltar e abre o jogo. Devolve o processo. */
-async function launch({ root, gameDir, mc, loader = 'vanilla', account, ram = 4096, width = 1280, height = 720, server, javaPath, onProgress = () => {} }) {
+async function launch({ root, gameDir, mc, loader = 'vanilla', loaderVersion, account, ram = 4096, width = 1280, height = 720, server, javaPath, onProgress = () => {} }) {
   const step = label => (done, total) => onProgress({ label, done, total });
   fs.mkdirSync(gameDir, { recursive: true });
   onProgress({ label: 'Lendo a versão' });
-  const ver = await resolve(root, mc, loader);
+  const ver = await resolve(root, mc, loader, loaderVersion, javaPath, onProgress);
   const nativesDir = path.join(root, 'versions', mc, 'natives');
-  const jar = await download(ver.downloads.client.url, path.join(root, 'versions', mc, mc + '.jar'), ver.downloads.client.sha1);
+  let jar = await download(ver.downloads.client.url, path.join(root, 'versions', mc, mc + '.jar'), ver.downloads.client.sha1);
+  if (ver.ownJar) { // o Forge espera o jar com o nome da própria versão
+    const own = inside(path.join(root, 'versions'), `${ver.id}/${ver.id}.jar`);
+    if (!fs.existsSync(own)) { fs.mkdirSync(path.dirname(own), { recursive: true }); fs.copyFileSync(jar, own); }
+    jar = own;
+  }
   const cp = await libraries(root, ver, nativesDir, step('Bibliotecas'));
   const legacy = await assets(root, ver, gameDir, step('Sons e texturas'));
   const bin = javaPath || await java(root, ver, step('Java'));
@@ -175,4 +191,18 @@ async function launch({ root, gameDir, mc, loader = 'vanilla', account, ram = 40
   return spawn(bin, [...jvm, ver.mainClass, ...game], { cwd: gameDir });
 }
 
-module.exports = { manifest, launch, totalRam: () => Math.floor(os.totalmem() / 1048576) };
+/** Steve e Alex saem do próprio jogo: nada da Mojang vai dentro do launcher. */
+async function defaultSkin(root, name) {
+  const to = path.join(root, 'skins', name + '.png');
+  if (fs.existsSync(to)) return to;
+  const m = await manifest();
+  const ver = await json(m.versions.find(v => v.id === m.latest.release).url);
+  const jar = await download(ver.downloads.client.url, path.join(root, 'versions', ver.id, ver.id + '.jar'), ver.downloads.client.sha1);
+  const png = new AdmZip(jar).readFile(`assets/minecraft/textures/entity/player/${name === 'alex' ? 'slim' : 'wide'}/${name}.png`);
+  if (!png) throw new Error('Não achei a skin dentro do jogo.');
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.writeFileSync(to, png);
+  return to;
+}
+
+module.exports = { defaultSkin, manifest, launch, totalRam: () => Math.floor(os.totalmem() / 1048576) };

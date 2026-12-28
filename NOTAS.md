@@ -4,13 +4,19 @@
 
 O Windows pode mostrar "O Windows protegeu o computador" porque o app não é assinado: **Mais informações → Executar assim mesmo**.
 
+## Novidades da 0.0.3
+- Forge e NeoForge (instalados sozinhos na primeira vez), inclusive modpacks
+- Catálogo de mods com categorias, ordenação e "Carregar mais"
+- Skins Steve e Alex
+- Launcher mais leve
+
 ## Novidades da 0.0.2
 - Temas The Last Dance, Preto e Branco em Configurações
 - Verificação de atualizações
 - Menu com ícones e visual refinado
 
 ## Nesta beta
-Contas Microsoft e locais · Vanilla, Fabric e Quilt · Java oficial automático · mods, modpacks, shaders e texturas do Modrinth · pacote de FPS · troca de skin e capa · entrada direta em servidor
+Contas Microsoft e locais · Vanilla, Fabric, Quilt, Forge e NeoForge · Java oficial automático · mods, modpacks, shaders e texturas do Modrinth · pacote de FPS · troca de skin e capa · entrada direta em servidor
 
 ## Ainda não
-Forge/NeoForge, HUD próprio (keystrokes, CPS) e atualização automática.
+Forge anterior à 1.6, HUD próprio (keystrokes, CPS) e atualização automática.

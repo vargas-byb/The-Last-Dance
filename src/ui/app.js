@@ -14,7 +14,8 @@ const call = (...a) => api.call(...a);
 const act = (...a) => async () => { await call(...a); await refresh(); };
 const current = () => S.instances.find(i => i.id === S.instance);
 const account = () => S.accounts.find(a => a.uuid === S.account);
-const label = i => `${i.mc} ${i.loader === 'vanilla' ? 'Vanilla' : i.loader === 'fabric' ? 'Fabric' : 'Quilt'}`;
+const LOADER_NAMES = { vanilla: 'Vanilla', fabric: 'Fabric', quilt: 'Quilt', forge: 'Forge', neoforge: 'NeoForge' };
+const label = i => `${i.mc} ${LOADER_NAMES[i.loader]}`;
 
 async function refresh() {
   S = await call('state');
@@ -66,7 +67,7 @@ function drawSkin() {
   $('#skinHelp').textContent = !a ? 'Adicione uma conta para trocar a skin.' : a.type === 'msa'
     ? 'A skin é enviada para a sua conta Microsoft e vale em qualquer servidor.'
     : 'Conta local: a skin aparece no seu jogo em instâncias Fabric ou Quilt (usa o mod CustomSkinLoader). Outros jogadores só veem se usarem o mesmo mod e o mesmo arquivo.';
-  $('#upload').disabled = $('#resetSkin').disabled = !a;
+  document.querySelectorAll('#upload,#resetSkin,[data-skin]').forEach(b => { b.disabled = !a; });
   $('#slim').checked = !!a?.slim;
   $('#capeBox').hidden = !(a?.capes?.length);
   $('#cape').replaceChildren(el('option', { value: '', textContent: 'Sem capa' }), ...(a?.capes || []).map(c => el('option', { value: c.id, textContent: c.alias, selected: c.on })));
@@ -100,9 +101,19 @@ for (const ev of ['focus', 'blur', 'visibilitychange']) addEventListener(ev, sav
 let logTimer;
 const drawLog = () => { logTimer = null; if (shown('console')) $('#log').textContent = logText; };
 
+const loaderMc = {};
+$('#newInstance').elements.loader.onchange = e => run(async () => {
+  const l = e.target.value;
+  if (l === 'forge' || l === 'neoforge') {
+    $('#versions').replaceChildren();
+    loaderMc[l] = await call('loaderVersions', l);
+  }
+  drawVersions();
+});
+
 function drawVersions() {
-  const all = $('#snapshots').checked;
-  $('#versions').replaceChildren(...versions.filter(v => all || v.type === 'release').map(v => el('option', { value: v.id, textContent: v.id })));
+  const all = $('#snapshots').checked, only = loaderMc[$('#newInstance').elements.loader.value];
+  $('#versions').replaceChildren(...versions.filter(v => only ? only.includes(v.id) : all || v.type === 'release').map(v => el('option', { value: v.id, textContent: v.id })));
 }
 
 $('#nav').onclick = e => {
@@ -111,6 +122,7 @@ $('#nav').onclick = e => {
   if (v === 'instances' && !versions.length) run(loadVersions);
   document.querySelectorAll('.view,#nav button').forEach(n => n.classList.toggle('on', n.id === v || n.dataset.v === v));
   if (v === 'skin') drawSkin();
+  if (v === 'mods' && !$('#results').childElementCount) run(() => search());
   if (v === 'console' && logText) drawLog();
   saveEnergy();
 };
@@ -130,34 +142,37 @@ document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => run(as
   await refresh();
   toast(skipped.length ? 'Instalado. Sem versão compatível: ' + skipped.join(', ') : 'Pacote instalado.');
 }, b));
-$('#searchForm').onsubmit = e => {
-  e.preventDefault();
-  run(async () => {
-    const type = $('#type').value;
-    const hits = await call('search', $('#query').value, type);
-    $('#results').replaceChildren(...(hits.length ? hits.map(h => el('div', { className: 'item' },
-      h.icon ? el('img', { src: h.icon, alt: '' }) : null,
-      el('div', { className: 'inf' }, el('b', { textContent: h.title }), el('small', { textContent: h.description }), el('small', { textContent: h.downloads.toLocaleString('pt-BR') + ' downloads' })),
-      btn('Instalar', async () => { await call('install', h.id, type); await refresh(); toast(h.title + ' instalado.'); })))
-      : [el('p', { className: 'muted', textContent: 'Nada encontrado para essa versão.' })]));
-  }, e.submitter);
+const CATEGORIES = {
+  mod: { adventure: 'Aventura', decoration: 'Decoração', equipment: 'Equipamentos', food: 'Comida', library: 'Bibliotecas', magic: 'Magia', mobs: 'Mobs', optimization: 'Otimização', storage: 'Armazenamento', technology: 'Tecnologia', transportation: 'Transporte', utility: 'Utilidades', worldgen: 'Mundo' },
+  modpack: { adventure: 'Aventura', magic: 'Magia', multiplayer: 'Multiplayer', optimization: 'Otimização', quests: 'Missões', technology: 'Tecnologia', lightweight: 'Leve' },
+  shader: { cartoon: 'Cartoon', fantasy: 'Fantasia', realistic: 'Realista', 'vanilla-like': 'Estilo vanilla' },
+  resourcepack: { decoration: 'Decoração', realistic: 'Realista', simplistic: 'Simples', themed: 'Temático', 'vanilla-like': 'Estilo vanilla' },
 };
-async function checkUpdate() {
-  const status = $('#updateStatus');
-  status.textContent = 'Verificando…';
-  let u;
-  try { u = await call('checkUpdate'); }
-  catch { status.textContent = 'Não consegui verificar. Confira sua internet e tente de novo.'; return; }
-  status.textContent = u.newer ? `Nova versão disponível: ${u.latest}.` : 'Você está na última versão.';
-  if (!u.newer) return;
-  const d = $('#updateDialog');
-  $('#updateText').textContent = `A versão ${u.latest} está disponível (você tem a ${u.current}). Ao escolher Sim, o download abre no navegador; depois é só fechar o launcher e abrir o arquivo baixado.`;
-  d.returnValue = '';
-  if (!d.open) d.showModal();
+let offset = 0, seq = 0;
+function drawCategories() {
+  $('#category').replaceChildren(el('option', { value: '', textContent: 'Todas as categorias' }),
+    ...Object.entries(CATEGORIES[$('#type').value]).map(([value, textContent]) => el('option', { value, textContent })));
 }
-$('#updateDialog').onclose = e => { if (e.target.returnValue === 'yes') run(() => call('update')); };
-$('#checkUpdate').onclick = e => run(checkUpdate, e.currentTarget);
-$('#themes').onchange = e => { setTheme(e.target.value); run(act('theme', e.target.value)); };
+async function search(more) {
+  const s = ++seq, type = $('#type').value;
+  offset = more ? offset + 30 : 0;
+  $('#more').hidden = true;
+  const hits = await call('search', $('#query').value, type, { category: $('#category').value, sort: $('#sort').value, offset });
+  if (s !== seq) return;
+  const items = hits.map(h => el('div', { className: 'item' },
+    h.icon ? el('img', { src: h.icon, alt: '', loading: 'lazy' }) : null,
+    el('div', { className: 'inf' }, el('b', { textContent: h.title }), el('small', { textContent: h.description }), el('small', { textContent: h.downloads.toLocaleString('pt-BR') + ' downloads' })),
+    btn('Instalar', async () => { await call('install', h.id, type); await refresh(); toast(h.title + ' instalado.'); })));
+  if (more) $('#results').append(...items);
+  else $('#results').replaceChildren(...(items.length ? items : [el('p', { className: 'muted', textContent: 'Nada encontrado para essa versão.' })]));
+  $('#more').hidden = hits.length < 30;
+}
+$('#searchForm').onsubmit = e => { e.preventDefault(); run(() => search(), e.submitter); };
+$('#type').onchange = () => { drawCategories(); run(() => search()); };
+$('#category').onchange = $('#sort').onchange = () => run(() => search());
+$('#more').onclick = e => run(() => search(true), e.currentTarget);
+drawCategories();
+document.querySelectorAll('[data-skin]').forEach(b => { b.onclick = () => run(act('defaultSkin', b.dataset.skin), b); });
 $('#upload').onclick = e => run(act('setSkin', $('#slim').checked), e.currentTarget);
 $('#resetSkin').onclick = e => run(act('resetSkin'), e.currentTarget);
 $('#cape').onchange = e => run(act('setCape', e.target.value));

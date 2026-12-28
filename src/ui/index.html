@@ -45,7 +45,7 @@
     <form id="newInstance" class="row">
       <input name="name" placeholder="Nome" maxlength="40">
       <select name="mc" id="versions" aria-label="Versão"></select>
-      <select name="loader" aria-label="Loader"><option value="vanilla">Vanilla</option><option value="fabric" selected>Fabric</option><option value="quilt">Quilt</option></select>
+      <select name="loader" aria-label="Loader"><option value="vanilla">Vanilla</option><option value="fabric" selected>Fabric</option><option value="quilt">Quilt</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option></select>
       <label class="check"><input type="checkbox" id="snapshots">Snapshots e antigas</label>
       <button class="btn pri">Criar instância</button>
     </form>
@@ -62,9 +62,12 @@
     <form id="searchForm" class="row">
       <select id="type" aria-label="Tipo"><option value="mod">Mods</option><option value="modpack">Modpacks</option><option value="shader">Shaders</option><option value="resourcepack">Texturas</option></select>
       <input id="query" placeholder="Buscar no Modrinth" class="grow">
+      <select id="category" aria-label="Categoria"></select>
+      <select id="sort" aria-label="Ordenar"><option value="relevance">Relevância</option><option value="downloads">Mais baixados</option><option value="follows">Mais seguidos</option><option value="newest">Mais novos</option><option value="updated">Atualizados</option></select>
       <button class="btn pri">Buscar</button>
     </form>
     <div id="results" class="list"></div>
+    <button type="button" class="btn" id="more" hidden>Carregar mais</button>
     <h3>Instalados nesta instância</h3>
     <div id="installed" class="list"></div>
   </section>
@@ -75,6 +78,7 @@
       <canvas id="viewer" width="320" height="440"></canvas>
       <div>
         <p class="muted" id="skinHelp"></p>
+        <div class="row"><button type="button" class="btn" data-skin="steve">Usar Steve</button><button type="button" class="btn" data-skin="alex">Usar Alex</button></div>
         <label class="check"><input type="checkbox" id="slim">Braços finos (modelo Alex)</label>
         <div class="row"><button class="btn pri" id="upload">Escolher PNG</button><button class="btn" id="resetSkin">Voltar ao padrão</button></div>
         <label id="capeBox">Capa<select id="cape"></select></label>
