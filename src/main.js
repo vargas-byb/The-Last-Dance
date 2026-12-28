@@ -2,12 +2,13 @@ const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage } = require('ele
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const game = require('./core/game'), auth = require('./core/auth'), mods = require('./core/mods');
 
+const BACKGROUNDS = { lastdance: '#100a1c', dark: '#000000', light: '#ffffff' };
 let win, running = null, busy = false;
 const data = () => app.getPath('userData');
 const root = () => path.join(data(), 'minecraft');
 const gameDir = id => path.join(data(), 'instances', id);
 const stateFile = () => path.join(data(), 'launcher.json');
-let state = { accounts: [], account: null, instances: [], instance: null, settings: { ram: 4096, width: 1280, height: 720, java: '', hide: false }, skins: {} };
+let state = { accounts: [], account: null, instances: [], instance: null, settings: { ram: 4096, width: 1280, height: 720, java: '', hide: false, theme: 'lastdance' }, skins: {} };
 
 const seal = s => safeStorage.isEncryptionAvailable() ? 'enc:' + safeStorage.encryptString(s).toString('base64') : s;
 const open = s => s?.startsWith('enc:') ? safeStorage.decryptString(Buffer.from(s.slice(4), 'base64')) : s;
@@ -113,9 +114,10 @@ const handlers = {
   },
   openFolder: () => { const d = inst() ? gameDir(inst().id) : data(); fs.mkdirSync(d, { recursive: true }); return shell.openPath(d); },
   settings: s => {
-    state.settings = { ram: Math.min(Math.max(+s.ram || 4096, 1024), game.totalRam()), width: +s.width || 1280, height: +s.height || 720, java: String(s.java || ''), hide: !!s.hide };
+    state.settings = { ...state.settings, ram: Math.min(Math.max(+s.ram || 4096, 1024), game.totalRam()), width: +s.width || 1280, height: +s.height || 720, java: String(s.java || ''), hide: !!s.hide };
     save();
   },
+  theme: t => { need(Object.hasOwn(BACKGROUNDS, t), 'Tema desconhecido'); state.settings.theme = t; win.setBackgroundColor(BACKGROUNDS[t]); save(); },
   play, stop: () => { running?.kill(); },
   search: (q, type) => mods.search(String(q), type, inst()?.mc, inst()?.loader || 'fabric'),
   install: async (id, type) => {
@@ -165,13 +167,14 @@ const handlers = {
 app.whenReady().then(() => {
   if (!app.requestSingleInstanceLock()) return app.quit();
   try { state = { ...state, ...JSON.parse(fs.readFileSync(stateFile())) }; } catch {}
+  if (!Object.hasOwn(BACKGROUNDS, state.settings.theme)) state.settings.theme = 'lastdance';
   ipcMain.handle('call', async (_e, name, ...args) => {
     try {
       if (!Object.hasOwn(handlers, name)) throw new Error('Ação desconhecida');
       return { ok: await handlers[name](...args) };
     } catch (e) { return { error: e.message }; }
   });
-  win = new BrowserWindow({ width: 1180, height: 740, minWidth: 940, minHeight: 620, backgroundColor: '#000000', autoHideMenuBar: true, title: 'The Last Dance',
+  win = new BrowserWindow({ width: 1180, height: 740, minWidth: 940, minHeight: 620, backgroundColor: BACKGROUNDS[state.settings.theme], autoHideMenuBar: true, title: 'The Last Dance',
     webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   win.removeMenu();
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

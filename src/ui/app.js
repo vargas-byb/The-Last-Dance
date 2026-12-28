@@ -35,6 +35,8 @@ async function refresh() {
   f.ram.max = S.totalRam;
   for (const k of ['ram', 'width', 'height', 'java']) f[k].value = S.settings[k];
   f.hide.checked = S.settings.hide;
+  setTheme(S.settings.theme);
+  document.querySelector(`#themes [value="${S.settings.theme}"]`).checked = true;
   $('#ramValue').textContent = f.ram.value + ' MB';
   drawSkin();
   await drawInstalled();
@@ -114,6 +116,7 @@ $('#searchForm').onsubmit = e => {
       : [el('p', { className: 'muted', textContent: 'Nada encontrado para essa versão.' })]));
   }, e.submitter);
 };
+$('#themes').onchange = e => { setTheme(e.target.value); run(act('theme', e.target.value)); };
 $('#upload').onclick = e => run(act('setSkin', $('#slim').checked), e.currentTarget);
 $('#resetSkin').onclick = e => run(act('resetSkin'), e.currentTarget);
 $('#cape').onchange = e => run(act('setCape', e.target.value));

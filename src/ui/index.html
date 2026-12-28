@@ -5,17 +5,18 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.modrinth.com https://textures.minecraft.net; connect-src 'self' data: https://textures.minecraft.net; style-src 'self' 'unsafe-inline'">
 <title>The Last Dance</title>
 <link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
 </head>
 <body>
 <aside>
   <div class="brand"><img src="assets/logo.png" alt=""><span>The Last Dance</span></div>
   <nav id="nav">
-    <button data-v="play" class="on">Jogar</button>
-    <button data-v="instances">Instâncias</button>
-    <button data-v="mods">Mods e pacotes</button>
-    <button data-v="skin">Skin</button>
-    <button data-v="settings">Configurações</button>
-    <button data-v="console">Console</button>
+    <button data-v="play" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>Jogar</button>
+    <button data-v="instances"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Instâncias</button>
+    <button data-v="mods"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 13h7v7h-7zM4 13h7v7H4zM16.5 3.5v8M12.5 7.5h8"/></svg>Mods e pacotes</button>
+    <button data-v="skin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v6H9zM6 13h12v8H6zM10 13v8M14 13v8"/></svg>Skin</button>
+    <button data-v="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4h4V5zM6 15v4h4v-4z"/></svg>Configurações</button>
+    <button data-v="console"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM7 9l3 3-3 3M13 15h4"/></svg>Console</button>
   </nav>
   <div class="accounts">
     <div id="accounts"></div>
@@ -83,6 +84,13 @@
 
   <section id="settings" class="view">
     <h2>Configurações</h2>
+    <fieldset id="themes">
+      <legend>Tema</legend>
+      <label class="theme"><input type="radio" name="theme" value="lastdance"><span class="swatch" data-theme="lastdance"><i></i><i></i><i></i></span><b>The Last Dance</b><small>O tema da casa</small></label>
+      <label class="theme"><input type="radio" name="theme" value="dark"><span class="swatch" data-theme="dark"><i></i><i></i><i></i></span><b>Preto</b><small>Monocromático</small></label>
+      <label class="theme"><input type="radio" name="theme" value="light"><span class="swatch" data-theme="light"><i></i><i></i><i></i></span><b>Branco</b><small>Claro, para o dia</small></label>
+    </fieldset>
+    <h3>Jogo</h3>
     <form id="settingsForm">
       <label>Memória do jogo: <b id="ramValue"></b><input type="range" name="ram" min="1024" step="512"></label>
       <div class="row"><label>Largura<input type="number" name="width" min="640"></label><label>Altura<input type="number" name="height" min="480"></label></div>
