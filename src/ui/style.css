@@ -94,3 +94,4 @@ textarea{font:inherit;color:inherit;background:var(--hi);border:1px solid transp
 .inst.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}.inst .row{margin:0;gap:6px}.inst .who b{min-width:0;overflow-wrap:anywhere}.inst .who i{flex:none;border-radius:12px}
 .tags{display:flex;gap:6px;flex-wrap:wrap}.tags span{background:var(--hi);border-radius:99px;padding:2px 10px;font-size:12px;color:var(--mu)}.tags .sel{background:var(--sel);color:var(--bg);font-weight:700}
 .btn.danger{color:#e5606a}
+.hero .tags,.quick{position:relative;justify-content:center;margin-top:12px}.hero .tags span{border:1px solid var(--line)}.quick{display:flex;gap:8px}

@@ -26,6 +26,8 @@ async function refresh() {
   $('#who').textContent = a ? `Pronto para jogar, ${a.name}.` : 'Entre com a Microsoft ou crie um nick local para começar.';
   $('#instance').replaceChildren(...(S.instances.length ? S.instances.map(x => el('option', { value: x.id, textContent: `${x.name} (${label(x)})`, selected: x.id === S.instance })) : [el('option', { textContent: 'Nenhuma instância ainda' })]));
   $('#go').textContent = S.running ? 'Fechar jogo' : 'Jogar';
+  $('#playInfo').replaceChildren(...(i ? [i.mc, LOADER_NAMES[i.loader], `${+(S.settings.ram / 1024).toFixed(1)} GB de memória`].map(textContent => el('span', { textContent })) : []));
+  $('.quick').hidden = !i;
   $('#instanceList').replaceChildren(...S.instances.map(x => {
     const on = x.id === S.instance;
     return el('article', { className: 'card inst' + (on ? ' on' : '') },
@@ -150,6 +152,12 @@ $('#nav').onclick = e => {
 $('#addMs').onclick = e => run(act('addMicrosoft'), e.currentTarget);
 $('#localForm').onsubmit = e => { e.preventDefault(); run(async () => { await act('addLocal', $('#localName').value.trim())(); $('#localName').value = ''; }); };
 $('#instance').onchange = e => run(act('useInstance', e.target.value));
+document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => $(`#nav [data-v=${b.dataset.go}]`).click(); });
+$('#playFolder').onclick = e => run(() => call('openFolder'), e.currentTarget);
+// Lembra o último servidor e deixa o Enter abrir o jogo.
+try { $('#server').value = localStorage.getItem('server') || ''; } catch {}
+$('#server').oninput = e => { try { localStorage.setItem('server', e.target.value); } catch {} };
+$('#server').onkeydown = e => { if (e.key === 'Enter' && !S.running) $('#go').click(); };
 $('#go').onclick = e => run(async () => {
   if (S.running) return call('stop');
   logText = '';
