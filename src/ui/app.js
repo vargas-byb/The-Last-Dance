@@ -173,6 +173,22 @@ $('#category').onchange = $('#sort').onchange = () => run(() => search());
 $('#more').onclick = e => run(() => search(true), e.currentTarget);
 drawCategories();
 document.querySelectorAll('[data-skin]').forEach(b => { b.onclick = () => run(act('defaultSkin', b.dataset.skin), b); });
+async function checkUpdate() {
+  const status = $('#updateStatus');
+  status.textContent = 'Verificando…';
+  let u;
+  try { u = await call('checkUpdate'); }
+  catch { status.textContent = 'Não consegui verificar. Confira sua internet e tente de novo.'; return; }
+  status.textContent = u.newer ? `Nova versão disponível: ${u.latest}.` : 'Você está na última versão.';
+  if (!u.newer) return;
+  const d = $('#updateDialog');
+  $('#updateText').textContent = `A versão ${u.latest} está disponível (você tem a ${u.current}). Ao escolher Sim, o download abre no navegador; depois é só fechar o launcher e abrir o arquivo baixado.`;
+  d.returnValue = '';
+  if (!d.open) d.showModal();
+}
+$('#updateDialog').onclose = e => { if (e.target.returnValue === 'yes') run(() => call('update')); };
+$('#checkUpdate').onclick = e => run(checkUpdate, e.currentTarget);
+$('#themes').onchange = e => { setTheme(e.target.value); run(act('theme', e.target.value)); };
 $('#upload').onclick = e => run(act('setSkin', $('#slim').checked), e.currentTarget);
 $('#resetSkin').onclick = e => run(act('resetSkin'), e.currentTarget);
 $('#cape').onchange = e => run(act('setCape', e.target.value));

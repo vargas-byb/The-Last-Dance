@@ -4,6 +4,9 @@
 
 O Windows pode mostrar "O Windows protegeu o computador" porque o app não é assinado: **Mais informações → Executar assim mesmo**.
 
+## Correção 0.0.4
+- Volta a funcionar a troca de tema e a verificação de atualizações
+
 ## Novidades da 0.0.3
 - Forge e NeoForge (instalados sozinhos na primeira vez), inclusive modpacks
 - Catálogo de mods com categorias, ordenação e "Carregar mais"
