@@ -40,6 +40,7 @@ async function refresh() {
   $('#ramValue').textContent = f.ram.value + ' MB';
   $('#version').textContent = `Versão instalada: ${S.version}`;
   drawSkin();
+  saveEnergy();
   await drawInstalled();
 }
 
@@ -69,7 +70,9 @@ function drawSkin() {
   $('#slim').checked = !!a?.slim;
   $('#capeBox').hidden = !(a?.capes?.length);
   $('#cape').replaceChildren(el('option', { value: '', textContent: 'Sem capa' }), ...(a?.capes || []).map(c => el('option', { value: c.id, textContent: c.alias, selected: c.on })));
-  if (!window.skinview3d) return;
+  // O visualizador 3D só é carregado quando a aba Skin é aberta.
+  if (!shown('skin')) return;
+  if (!window.skinview3d) return loadViewer();
   try {
     viewer ||= new skinview3d.SkinViewer({ canvas: $('#viewer'), width: 320, height: 440 });
     viewer.animation ||= new skinview3d.WalkingAnimation();
@@ -77,6 +80,25 @@ function drawSkin() {
     url ? viewer.loadSkin(url, { model: a.slim ? 'slim' : 'default' })?.catch?.(() => toast('Não consegui carregar a skin.')) : viewer.loadSkin(blankSkin(), { model: 'default' });
   } catch { $('#viewer').hidden = true; }
 }
+
+const shown = id => $('#' + id).classList.contains('on');
+let viewerScript;
+function loadViewer() {
+  if (viewerScript) return;
+  viewerScript = el('script', { src: 'assets/skinview3d.bundle.js', onload: () => { drawSkin(); saveEnergy(); }, onerror: () => { $('#viewer').hidden = true; } });
+  document.head.append(viewerScript);
+}
+/** Para as animações que ninguém está vendo (janela em segundo plano ou jogo aberto). */
+function saveEnergy() {
+  const away = document.hidden || !document.hasFocus() || !!S?.running;
+  document.body.classList.toggle('idle', away);
+  if (viewer) viewer.renderPaused = away || !shown('skin');
+}
+for (const ev of ['focus', 'blur', 'visibilitychange']) addEventListener(ev, saveEnergy);
+
+/** O jogo escreve muito: o Console é redesenhado no máximo 4x por segundo e só quando aberto. */
+let logTimer;
+const drawLog = () => { logTimer = null; if (shown('console')) $('#log').textContent = logText; };
 
 function drawVersions() {
   const all = $('#snapshots').checked;
@@ -88,6 +110,9 @@ $('#nav').onclick = e => {
   if (!v) return;
   if (v === 'instances' && !versions.length) run(loadVersions);
   document.querySelectorAll('.view,#nav button').forEach(n => n.classList.toggle('on', n.id === v || n.dataset.v === v));
+  if (v === 'skin') drawSkin();
+  if (v === 'console' && logText) drawLog();
+  saveEnergy();
 };
 $('#addMs').onclick = e => run(act('addMicrosoft'), e.currentTarget);
 $('#localForm').onsubmit = e => { e.preventDefault(); run(async () => { await act('addLocal', $('#localName').value.trim())(); $('#localName').value = ''; }); };
@@ -148,7 +173,7 @@ api.on('progress', p => {
   $('#barText').textContent = p.total ? `${p.label} ${p.done}/${p.total}` : p.label;
   p.total ? $('#barValue').value = p.done / p.total : $('#barValue').removeAttribute('value');
 });
-api.on('log', t => { logText = (logText + t).slice(-60000); $('#log').textContent = logText; });
+api.on('log', t => { logText = (logText + t).slice(-60000); logTimer ||= setTimeout(drawLog, 250); });
 api.on('exit', msg => { if (msg) toast(msg); run(refresh); });
 
 async function loadVersions() { versions = await call('versions'); drawVersions(); }
