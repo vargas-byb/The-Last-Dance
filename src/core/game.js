@@ -147,7 +147,7 @@ async function launch({ root, gameDir, mc, loader = 'vanilla', account, ram = 40
     assets_root: path.join(root, 'assets'), game_assets: legacy, assets_index_name: ver.assetIndex.id,
     natives_directory: nativesDir, library_directory: path.join(root, 'libraries'),
     classpath: [...cp, jar].join(path.delimiter), classpath_separator: path.delimiter,
-    launcher_name: 'TheLastDance', launcher_version: '0.1.0',
+    launcher_name: 'TheLastDance', launcher_version: '0.0.1',
     resolution_width: width, resolution_height: height, quickPlayMultiplayer: server || '',
   };
   const features = { has_custom_resolution: true, is_quick_play_multiplayer: !!server };
