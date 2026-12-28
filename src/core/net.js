@@ -1,0 +1,51 @@
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const UA = 'byb-dev/the-last-dance (byb.dev.br)';
+
+async function req(url, opts = {}, tries = 3) {
+  for (let i = 1; ; i++) {
+    try {
+      const r = await fetch(url, { ...opts, headers: { 'User-Agent': UA, ...opts.headers } });
+      if (r.status >= 500 && i < tries) throw new Error('HTTP ' + r.status);
+      return r;
+    } catch (e) {
+      if (i >= tries) throw new Error(`Sem resposta de ${new URL(url).host}: ${e.message}`);
+      await new Promise(s => setTimeout(s, 800 * i));
+    }
+  }
+}
+async function json(url, opts) {
+  const r = await req(url, opts);
+  if (!r.ok) throw new Error(`HTTP ${r.status} em ${new URL(url).host}`);
+  return r.json();
+}
+const sha1 = f => crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex');
+
+async function download(url, dest, hash) {
+  if (fs.existsSync(dest) && (!hash || sha1(dest) === hash)) return dest;
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  for (let i = 1; ; i++) {
+    try {
+      const r = await req(url);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      fs.writeFileSync(dest + '.part', Buffer.from(await r.arrayBuffer()));
+      if (hash && sha1(dest + '.part') !== hash) throw new Error('arquivo corrompido');
+      fs.renameSync(dest + '.part', dest);
+      return dest;
+    } catch (e) {
+      if (i >= 3) throw new Error(`Falha ao baixar ${path.basename(dest)}: ${e.message}`);
+    }
+  }
+}
+async function pool(items, fn, n = 16, onStep) {
+  let i = 0, done = 0;
+  await Promise.all(Array.from({ length: n }, async () => {
+    while (i < items.length) { await fn(items[i++]); onStep?.(++done, items.length); }
+  }));
+}
+/** Caminho dentro de base, ou erro (nomes vindos da internet). */
+function inside(base, rel) {
+  const p = path.resolve(base, rel);
+  if (!p.startsWith(path.resolve(base) + path.sep)) throw new Error('Caminho inválido: ' + rel);
+  return p;
+}
+module.exports = { req, json, download, pool, inside };

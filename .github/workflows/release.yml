@@ -1,0 +1,53 @@
+name: Testar e publicar
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  smoke:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        game: ['vanilla', 'fabric', 'vanilla 1.8.9']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --omit=dev
+      - run: sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libopenal1 x11-xserver-utils
+      - run: xvfb-run -a -s "-screen 0 1280x720x24" node test/smoke.js ${{ matrix.game }}
+        env: { LIBGL_ALWAYS_SOFTWARE: '1' }
+  build:
+    needs: smoke
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            dist/*.exe
+            dist/*.AppImage
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - run: |
+          TAG="v$(node -p "require('./package.json').version")"
+          gh release view "$TAG" >/dev/null 2>&1 && gh release upload "$TAG" out/* --clobber || \
+          gh release create "$TAG" out/* --prerelease --title "The Last Dance $TAG" --notes-file NOTAS.md --target "$GITHUB_SHA"
+        env: { GH_TOKEN: '${{ github.token }}' }

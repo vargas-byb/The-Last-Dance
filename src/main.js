@@ -1,0 +1,181 @@
+const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage } = require('electron');
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const game = require('./core/game'), auth = require('./core/auth'), mods = require('./core/mods');
+
+let win, running = null, busy = false;
+const data = () => app.getPath('userData');
+const root = () => path.join(data(), 'minecraft');
+const gameDir = id => path.join(data(), 'instances', id);
+const stateFile = () => path.join(data(), 'launcher.json');
+let state = { accounts: [], account: null, instances: [], instance: null, settings: { ram: 4096, width: 1280, height: 720, java: '', hide: false }, skins: {} };
+
+const seal = s => safeStorage.isEncryptionAvailable() ? 'enc:' + safeStorage.encryptString(s).toString('base64') : s;
+const open = s => s?.startsWith('enc:') ? safeStorage.decryptString(Buffer.from(s.slice(4), 'base64')) : s;
+const save = () => { fs.mkdirSync(data(), { recursive: true }); fs.writeFileSync(stateFile(), JSON.stringify(state, null, 2)); };
+const send = (ch, v) => win && !win.isDestroyed() && win.webContents.send(ch, v);
+const progress = p => send('progress', p);
+const inst = () => state.instances.find(i => i.id === state.instance);
+const acc = () => state.accounts.find(a => a.uuid === state.account);
+const need = (v, msg) => { if (!v) throw new Error(msg); return v; };
+const dataUrl = file => file && fs.existsSync(file) ? 'data:image/png;base64,' + fs.readFileSync(file).toString('base64') : null;
+
+function view() {
+  return { ...state, totalRam: game.totalRam(), running: !!running,
+    accounts: state.accounts.map(({ token, refresh, ...a }) => ({ ...a, localSkin: dataUrl(state.skins[a.uuid]?.file) })) };
+}
+function newInstance({ name, mc, loader }) {
+  need(mc, 'Escolha a versão');
+  const id = crypto.randomUUID();
+  state.instances.push({ id, name: String(name || mc).slice(0, 40), mc, loader: ['fabric', 'quilt'].includes(loader) ? loader : 'vanilla' });
+  state.instance = id;
+  fs.mkdirSync(gameDir(id), { recursive: true });
+  save();
+  return gameDir(id);
+}
+
+/** Renova o token Microsoft quando estiver perto de vencer. */
+async function fresh(a) {
+  if (a.type !== 'msa') return a;
+  if (Date.now() < a.expires) return { ...a, token: open(a.token) };
+  const n = await auth.microsoft({ refresh_token: open(a.refresh) });
+  Object.assign(a, n, { token: seal(n.token), refresh: seal(n.refresh) });
+  save();
+  return n;
+}
+function msLogin() {
+  return new Promise((resolve, reject) => {
+    const w = new BrowserWindow({ parent: win, modal: true, width: 500, height: 660, autoHideMenuBar: true, webPreferences: { partition: 'login-' + Date.now() } });
+    let done = false;
+    const check = (_e, url) => {
+      if (done || !url.startsWith(auth.REDIRECT)) return;
+      done = true;
+      const code = new URL(url).searchParams.get('code');
+      w.close();
+      code ? auth.microsoft({ code }).then(resolve, reject) : reject(new Error('Login cancelado'));
+    };
+    w.webContents.on('will-redirect', check);
+    w.webContents.on('did-navigate', check);
+    w.on('closed', () => done || reject(new Error('Login cancelado')));
+    w.loadURL(auth.loginUrl);
+  });
+}
+function addAccount(a) {
+  state.accounts = state.accounts.filter(x => x.uuid !== a.uuid).concat(a);
+  state.account = a.uuid;
+  save();
+}
+
+async function play(server) {
+  need(!running && !busy, 'O jogo já está abrindo');
+  const i = need(inst(), 'Crie uma instância primeiro');
+  const a = need(acc(), 'Adicione uma conta primeiro');
+  busy = true;
+  try {
+    const account = await fresh(a);
+    const dir = gameDir(i.id), skin = state.skins[a.uuid];
+    // Skin de conta local: o mod CustomSkinLoader lê o PNG desta pasta.
+    if (a.type === 'local' && skin && i.loader !== 'vanilla') {
+      const to = path.join(dir, 'CustomSkinLoader', 'LocalSkin', 'skins', a.name + '.png');
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.copyFileSync(skin.file, to);
+      try { await mods.install(dir, 'customskinloader', 'mod', i.mc, i.loader); }
+      catch (e) { send('log', 'Skin local indisponível: ' + e.message + '\n'); }
+    }
+    const { ram, width, height, java, hide } = state.settings;
+    const child = await game.launch({ root: root(), gameDir: dir, mc: i.mc, loader: i.loader, account, ram, width, height, javaPath: java, server: server?.trim(), onProgress: progress });
+    running = child;
+    const out = d => send('log', String(d).replaceAll(account.token || '\0', '***'));
+    child.stdout.on('data', out);
+    child.stderr.on('data', out);
+    const end = msg => { running = null; win.show(); send('exit', msg); };
+    child.on('error', e => end('Não consegui abrir o Java: ' + e.message));
+    child.on('exit', code => end(code ? `O jogo fechou com erro (código ${code}). Veja o Console.` : null));
+    child.on('spawn', () => hide && win.minimize());
+  } finally { busy = false; progress(null); }
+}
+
+const handlers = {
+  state: view,
+  versions: async () => (await game.manifest()).versions.map(({ id, type }) => ({ id, type })),
+  addLocal: name => addAccount(auth.offline(name)),
+  addMicrosoft: async () => { const a = await msLogin(); addAccount({ ...a, token: seal(a.token), refresh: seal(a.refresh) }); },
+  useAccount: id => { state.account = id; save(); },
+  removeAccount: id => { state.accounts = state.accounts.filter(a => a.uuid !== id); delete state.skins[id]; state.account = state.accounts[0]?.uuid || null; save(); },
+  createInstance: i => { newInstance(i); },
+  useInstance: id => { state.instance = id; save(); },
+  deleteInstance: id => {
+    need(!running, 'Feche o jogo antes');
+    const i = need(state.instances.find(x => x.id === id), 'Instância não encontrada');
+    fs.rmSync(gameDir(i.id), { recursive: true, force: true });
+    state.instances = state.instances.filter(x => x !== i);
+    state.instance = state.instances[0]?.id || null;
+    save();
+  },
+  openFolder: () => { const d = inst() ? gameDir(inst().id) : data(); fs.mkdirSync(d, { recursive: true }); return shell.openPath(d); },
+  settings: s => {
+    state.settings = { ram: Math.min(Math.max(+s.ram || 4096, 1024), game.totalRam()), width: +s.width || 1280, height: +s.height || 720, java: String(s.java || ''), hide: !!s.hide };
+    save();
+  },
+  play, stop: () => { running?.kill(); },
+  search: (q, type) => mods.search(String(q), type, inst()?.mc, inst()?.loader || 'fabric'),
+  install: async (id, type) => {
+    if (type === 'modpack') return mods.modpack(path.join(data(), 'cache'), id, newInstance, progress).finally(() => progress(null));
+    const i = need(inst(), 'Crie uma instância primeiro');
+    await mods.install(gameDir(i.id), id, type, i.mc, i.loader);
+  },
+  preset: async name => {
+    const i = need(inst(), 'Crie uma instância primeiro');
+    need(i.loader !== 'vanilla', 'Crie uma instância Fabric para usar os pacotes.');
+    return mods.preset(gameDir(i.id), name, i.mc, i.loader, progress).finally(() => progress(null));
+  },
+  installed: () => inst() ? mods.list(gameDir(inst().id)) : [],
+  toggle: (type, file) => mods.toggle(gameDir(inst().id), type, file),
+  remove: (type, file) => mods.remove(gameDir(inst().id), type, file),
+  setSkin: async slim => {
+    const a = need(acc(), 'Adicione uma conta primeiro');
+    const r = await dialog.showOpenDialog(win, { filters: [{ name: 'Skin PNG', extensions: ['png'] }], properties: ['openFile'] });
+    if (r.canceled) return;
+    const buf = fs.readFileSync(r.filePaths[0]);
+    need(buf.length > 24 && buf.length < 1e6 && buf.toString('ascii', 1, 4) === 'PNG' && buf.readUInt32BE(16) === 64 && [32, 64].includes(buf.readUInt32BE(20)), 'A skin precisa ser um PNG 64x64 (ou 64x32).');
+    if (a.type === 'msa') {
+      const { token } = await fresh(a);
+      await auth.setSkin(token, r.filePaths[0], slim);
+      Object.assign(a, await auth.profile(token));
+    } else {
+      const to = path.join(data(), 'skins', a.uuid + '.png');
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.writeFileSync(to, buf);
+      state.skins[a.uuid] = { file: to };
+      a.slim = !!slim;
+    }
+    save();
+  },
+  resetSkin: async () => {
+    const a = need(acc(), 'Adicione uma conta primeiro');
+    if (a.type === 'msa') { const { token } = await fresh(a); await auth.resetSkin(token); Object.assign(a, await auth.profile(token)); }
+    else {
+      delete state.skins[a.uuid];
+      for (const i of state.instances) fs.rmSync(path.join(gameDir(i.id), 'CustomSkinLoader', 'LocalSkin', 'skins', a.name + '.png'), { force: true });
+    }
+    save();
+  },
+  setCape: async id => { const a = need(acc(), 'Sem conta'); const { token } = await fresh(a); await auth.setCape(token, id); Object.assign(a, await auth.profile(token)); save(); },
+};
+
+app.whenReady().then(() => {
+  if (!app.requestSingleInstanceLock()) return app.quit();
+  try { state = { ...state, ...JSON.parse(fs.readFileSync(stateFile())) }; } catch {}
+  ipcMain.handle('call', async (_e, name, ...args) => {
+    try {
+      if (!Object.hasOwn(handlers, name)) throw new Error('Ação desconhecida');
+      return { ok: await handlers[name](...args) };
+    } catch (e) { return { error: e.message }; }
+  });
+  win = new BrowserWindow({ width: 1180, height: 740, minWidth: 940, minHeight: 620, backgroundColor: '#000000', autoHideMenuBar: true, title: 'The Last Dance',
+    webPreferences: { preload: path.join(__dirname, 'preload.js') } });
+  win.removeMenu();
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', e => e.preventDefault());
+  win.loadFile(path.join(__dirname, 'ui', 'index.html'));
+});
+app.on('window-all-closed', () => app.quit());

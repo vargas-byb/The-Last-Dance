@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.modrinth.com https://textures.minecraft.net; connect-src 'self' data: https://textures.minecraft.net; style-src 'self' 'unsafe-inline'">
+<title>The Last Dance</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside>
+  <div class="brand"><img src="assets/logo.png" alt=""><span>The Last Dance</span></div>
+  <nav id="nav">
+    <button data-v="play" class="on">Jogar</button>
+    <button data-v="instances">Instâncias</button>
+    <button data-v="mods">Mods e pacotes</button>
+    <button data-v="skin">Skin</button>
+    <button data-v="settings">Configurações</button>
+    <button data-v="console">Console</button>
+  </nav>
+  <div class="accounts">
+    <div id="accounts"></div>
+    <button class="btn" id="addMs">Entrar com Microsoft</button>
+    <form id="localForm"><input id="localName" placeholder="Nick local" maxlength="16" aria-label="Nick da conta local"><button class="btn">Criar</button></form>
+  </div>
+</aside>
+<main>
+  <section id="play" class="view on">
+    <div class="hero">
+      <div class="cube terra c1"><i></i><i></i><i></i></div><div class="cube netherrack c2"><i></i><i></i><i></i></div>
+      <div class="cube endstone c3"><i></i><i></i><i></i></div><div class="cube stone c4"><i></i><i></i><i></i></div>
+      <h1>The Last Dance</h1>
+      <p id="who"></p>
+    </div>
+    <div class="dock">
+      <label>Instância<select id="instance"></select></label>
+      <label>Entrar direto num servidor<input id="server" placeholder="ip:porta (opcional)"></label>
+      <button id="go">Jogar</button>
+    </div>
+    <div id="bar" hidden><span id="barText"></span><progress id="barValue" max="1"></progress></div>
+  </section>
+
+  <section id="instances" class="view">
+    <h2>Instâncias</h2>
+    <form id="newInstance" class="row">
+      <input name="name" placeholder="Nome" maxlength="40">
+      <select name="mc" id="versions" aria-label="Versão"></select>
+      <select name="loader" aria-label="Loader"><option value="vanilla">Vanilla</option><option value="fabric" selected>Fabric</option><option value="quilt">Quilt</option></select>
+      <label class="check"><input type="checkbox" id="snapshots">Snapshots e antigas</label>
+      <button class="btn pri">Criar instância</button>
+    </form>
+    <div id="instanceList" class="list"></div>
+  </section>
+
+  <section id="mods" class="view">
+    <h2>Mods e pacotes</h2>
+    <p class="muted" id="target"></p>
+    <div class="row">
+      <button class="btn pri" data-preset="boost">Instalar pacote de FPS</button>
+      <button class="btn" data-preset="extras">Instalar pacote de extras (zoom, HUD)</button>
+    </div>
+    <form id="searchForm" class="row">
+      <select id="type" aria-label="Tipo"><option value="mod">Mods</option><option value="modpack">Modpacks</option><option value="shader">Shaders</option><option value="resourcepack">Texturas</option></select>
+      <input id="query" placeholder="Buscar no Modrinth" class="grow">
+      <button class="btn pri">Buscar</button>
+    </form>
+    <div id="results" class="list"></div>
+    <h3>Instalados nesta instância</h3>
+    <div id="installed" class="list"></div>
+  </section>
+
+  <section id="skin" class="view">
+    <h2>Skin</h2>
+    <div class="skinbox">
+      <canvas id="viewer" width="320" height="440"></canvas>
+      <div>
+        <p class="muted" id="skinHelp"></p>
+        <label class="check"><input type="checkbox" id="slim">Braços finos (modelo Alex)</label>
+        <div class="row"><button class="btn pri" id="upload">Escolher PNG</button><button class="btn" id="resetSkin">Voltar ao padrão</button></div>
+        <label id="capeBox">Capa<select id="cape"></select></label>
+      </div>
+    </div>
+  </section>
+
+  <section id="settings" class="view">
+    <h2>Configurações</h2>
+    <form id="settingsForm">
+      <label>Memória do jogo: <b id="ramValue"></b><input type="range" name="ram" min="1024" step="512"></label>
+      <div class="row"><label>Largura<input type="number" name="width" min="640"></label><label>Altura<input type="number" name="height" min="480"></label></div>
+      <label>Caminho do Java (vazio = baixar o oficial automaticamente)<input name="java"></label>
+      <label class="check"><input type="checkbox" name="hide">Minimizar o launcher ao abrir o jogo</label>
+      <button class="btn pri">Salvar</button>
+    </form>
+  </section>
+
+  <section id="console" class="view">
+    <h2>Console</h2>
+    <pre id="log">O registro do jogo aparece aqui.
+</pre>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<script src="assets/skinview3d.bundle.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+{
+  "name": "the-last-dance",
+  "productName": "The Last Dance",
+  "version": "0.1.0-beta.1",
+  "description": "Launcher de Minecraft Java da byb",
+  "author": "byb (byb.dev.br)",
+  "homepage": "https://byb.dev.br",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "build": {
+    "appId": "br.dev.byb.thelastdance",
+    "files": [
+      "src/**",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "TheLastDance-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "TheLastDance-Portable-${version}.exe"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Game",
+      "artifactName": "TheLastDance-${version}.AppImage"
+    }
+  },
+  "dependencies": {
+    "adm-zip": "^0.6.1"
+  },
+  "devDependencies": {
+    "electron": "^43.10.1",
+    "electron-builder": "^26.18.0"
+  }
+}

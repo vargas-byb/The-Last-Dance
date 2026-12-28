@@ -1,0 +1,178 @@
+const fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
+const AdmZip = require('adm-zip');
+const { json, download, pool, inside } = require('./net');
+
+const MOJANG = 'https://piston-meta.mojang.com';
+const LOADERS = { fabric: 'https://meta.fabricmc.net/v2', quilt: 'https://meta.quiltmc.org/v3' };
+const OS = { win32: 'windows', darwin: 'osx', linux: 'linux' }[process.platform];
+
+const manifest = () => json(MOJANG + '/mc/game/version_manifest_v2.json');
+
+function allowed(rules, features = {}) {
+  if (!rules) return true;
+  let ok = false;
+  for (const r of rules) {
+    const o = r.os || {};
+    const match = (!o.name || o.name === OS) && (!o.arch || o.arch === (process.arch === 'ia32' ? 'x86' : process.arch)) &&
+      Object.entries(r.features || {}).every(([k, v]) => !!features[k] === v);
+    if (match) ok = r.action === 'allow';
+  }
+  return ok;
+}
+
+/** Lê o version.json (com cache para funcionar sem internet depois). */
+async function cached(file, get) {
+  try {
+    const data = await get();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(data));
+    return data;
+  } catch (e) {
+    if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file));
+    throw e;
+  }
+}
+
+async function resolve(root, mc, loader) {
+  const base = await cached(path.join(root, 'versions', mc, mc + '.json'), async () => {
+    const v = (await manifest()).versions.find(x => x.id === mc);
+    if (!v) throw new Error('Versão desconhecida: ' + mc);
+    return json(v.url);
+  });
+  if (!LOADERS[loader]) return base;
+  const prof = await cached(path.join(root, 'versions', `${loader}-${mc}`, 'profile.json'), async () => {
+    const list = await json(`${LOADERS[loader]}/versions/loader/${encodeURIComponent(mc)}`);
+    if (!list.length) throw new Error(`${loader} ainda não existe para ${mc}`);
+    const l = (list.find(x => x.loader.stable ?? !x.loader.version.includes('beta')) || list[0]).loader.version;
+    return json(`${LOADERS[loader]}/versions/loader/${encodeURIComponent(mc)}/${l}/profile/json`);
+  });
+  const args = k => [...(base.arguments?.[k] || []), ...(prof.arguments?.[k] || [])];
+  return { ...base, mainClass: prof.mainClass, libraries: [...prof.libraries, ...base.libraries],
+    arguments: base.arguments && { game: args('game'), jvm: args('jvm') } };
+}
+
+function mavenPath(name) {
+  const [g, a, v, c] = name.split(':');
+  return `${g.replace(/\./g, '/')}/${a}/${v}/${a}-${v}${c ? '-' + c : ''}.jar`;
+}
+
+async function libraries(root, ver, nativesDir, step) {
+  const dir = path.join(root, 'libraries'), cp = new Map(), jobs = [], natives = [];
+  for (const lib of ver.libraries) {
+    if (!allowed(lib.rules)) continue;
+    const [g, a, , c] = lib.name.split(':'), key = `${g}:${a}:${c || ''}`;
+    let art = lib.downloads?.artifact;
+    if (!lib.downloads && !lib.natives) {
+      const p = mavenPath(lib.name);
+      art = { path: p, url: (lib.url || 'https://libraries.minecraft.net/') + p, sha1: lib.sha1 };
+    }
+    if (art && !cp.has(key)) {
+      const dest = inside(dir, art.path || mavenPath(lib.name));
+      cp.set(key, dest);
+      if (art.url) jobs.push([art.url, dest, art.sha1]);
+    }
+    const nat = lib.natives?.[OS]?.replace('${arch}', process.arch === 'ia32' ? '32' : '64');
+    const n = nat && lib.downloads?.classifiers?.[nat];
+    if (n) { const dest = inside(dir, n.path); jobs.push([n.url, dest, n.sha1]); natives.push(dest); }
+  }
+  await pool(jobs, j => download(...j), 12, step);
+  fs.mkdirSync(nativesDir, { recursive: true });
+  for (const f of natives)
+    for (const e of new AdmZip(f).getEntries())
+      if (!e.isDirectory && !e.entryName.startsWith('META-INF')) fs.writeFileSync(inside(nativesDir, e.entryName), e.getData());
+  return [...cp.values()];
+}
+
+async function assets(root, ver, gameDir, step) {
+  const dir = path.join(root, 'assets'), idx = ver.assetIndex;
+  const file = await download(idx.url, path.join(dir, 'indexes', idx.id + '.json'), idx.sha1);
+  const data = JSON.parse(fs.readFileSync(file));
+  const objs = Object.entries(data.objects);
+  const at = h => path.join(dir, 'objects', h.slice(0, 2), h);
+  await pool(objs, ([, o]) => download(`https://resources.download.minecraft.net/${o.hash.slice(0, 2)}/${o.hash}`, at(o.hash), o.hash), 24, step);
+  let legacy = path.join(dir, 'virtual', idx.id);
+  if (data.virtual || data.map_to_resources) {
+    if (data.map_to_resources) legacy = path.join(gameDir, 'resources');
+    for (const [name, o] of objs) {
+      const to = inside(legacy, name);
+      if (!fs.existsSync(to)) { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(at(o.hash), to); }
+    }
+  }
+  return legacy;
+}
+
+/** Java oficial da Mojang, na versão que cada Minecraft pede. */
+async function java(root, ver, step) {
+  const comp = ver.javaVersion?.component || 'jre-legacy';
+  const arm = process.arch === 'arm64';
+  const plat = OS === 'windows' ? (arm ? 'windows-arm64' : 'windows-x64') : OS === 'osx' ? (arm ? 'mac-os-arm64' : 'mac-os') : 'linux';
+  const dir = path.join(root, 'runtime', comp);
+  const bin = path.join(dir, OS === 'osx' ? 'jre.bundle/Contents/Home/bin/java' : OS === 'windows' ? 'bin/javaw.exe' : 'bin/java');
+  if (fs.existsSync(path.join(dir, '.ok'))) return bin;
+  const all = await json(MOJANG + '/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json');
+  const entry = all[plat]?.[comp]?.[0] || (arm && OS === 'osx' && all['mac-os']?.[comp]?.[0]);
+  if (!entry) throw new Error(`A Mojang não oferece ${comp} para este sistema. Escolha um Java nas Configurações.`);
+  const files = Object.entries((await json(entry.manifest.url)).files);
+  await pool(files.filter(([, f]) => f.type === 'file'), async ([name, f]) => {
+    const dest = await download(f.downloads.raw.url, inside(dir, name), f.downloads.raw.sha1);
+    if (f.executable) fs.chmodSync(dest, 0o755);
+  }, 12, step);
+  for (const [name, f] of files)
+    if (f.type === 'link' && OS !== 'windows') {
+      const at = inside(dir, name);
+      fs.mkdirSync(path.dirname(at), { recursive: true });
+      if (!fs.existsSync(at)) fs.symlinkSync(f.target, at);
+    }
+  fs.writeFileSync(path.join(dir, '.ok'), '');
+  return bin;
+}
+
+/** Instala o que faltar e abre o jogo. Devolve o processo. */
+async function launch({ root, gameDir, mc, loader = 'vanilla', account, ram = 4096, width = 1280, height = 720, server, javaPath, onProgress = () => {} }) {
+  const step = label => (done, total) => onProgress({ label, done, total });
+  fs.mkdirSync(gameDir, { recursive: true });
+  onProgress({ label: 'Lendo a versão' });
+  const ver = await resolve(root, mc, loader);
+  const nativesDir = path.join(root, 'versions', mc, 'natives');
+  const jar = await download(ver.downloads.client.url, path.join(root, 'versions', mc, mc + '.jar'), ver.downloads.client.sha1);
+  const cp = await libraries(root, ver, nativesDir, step('Bibliotecas'));
+  const legacy = await assets(root, ver, gameDir, step('Sons e texturas'));
+  const bin = javaPath || await java(root, ver, step('Java'));
+
+  const vars = {
+    auth_player_name: account.name, auth_uuid: account.uuid, auth_access_token: account.token || '0',
+    auth_session: account.token || '0', auth_xuid: account.xuid || '0', clientid: '0',
+    user_type: account.type === 'msa' ? 'msa' : 'legacy', user_properties: '{}',
+    version_name: ver.id, version_type: ver.type, game_directory: gameDir,
+    assets_root: path.join(root, 'assets'), game_assets: legacy, assets_index_name: ver.assetIndex.id,
+    natives_directory: nativesDir, library_directory: path.join(root, 'libraries'),
+    classpath: [...cp, jar].join(path.delimiter), classpath_separator: path.delimiter,
+    launcher_name: 'TheLastDance', launcher_version: '0.1.0',
+    resolution_width: width, resolution_height: height, quickPlayMultiplayer: server || '',
+  };
+  const features = { has_custom_resolution: true, is_quick_play_multiplayer: !!server };
+  const fill = list => list.flatMap(a => typeof a === 'string' ? [a] : allowed(a.rules, features) ? [].concat(a.value) : [])
+    .map(a => a.replace(/\$\{(\w+)\}/g, (m, k) => vars[k] ?? m));
+
+  const jvm = [`-Xmx${ram}M`, `-Xms${Math.min(ram, 512)}M`];
+  const log = ver.logging?.client;
+  if (log) jvm.push(log.argument.replace('${path}', await download(log.file.url, path.join(root, 'assets', 'log_configs', log.file.id), log.file.sha1)));
+  let game;
+  if (ver.arguments) {
+    jvm.push(...fill(ver.arguments.jvm));
+    game = fill(ver.arguments.game);
+  } else {
+    if (OS === 'osx') jvm.push('-XstartOnFirstThread');
+    jvm.push(...fill(['-Djava.library.path=${natives_directory}', '-cp', '${classpath}']));
+    game = fill(ver.minecraftArguments.split(' '));
+    game.push('--width', String(width), '--height', String(height));
+  }
+  if (server && !game.includes('--quickPlayMultiplayer')) {
+    const [host, port = '25565'] = server.split(':');
+    game.push('--server', host, '--port', port);
+  }
+  onProgress({ label: 'Abrindo o Minecraft' });
+  return spawn(bin, [...jvm, ver.mainClass, ...game], { cwd: gameDir });
+}
+
+module.exports = { manifest, launch, totalRam: () => Math.floor(os.totalmem() / 1048576) };
