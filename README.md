@@ -69,5 +69,4 @@ test/            teste que abre o Minecraft de verdade
 
 A conta local joga offline e em servidores com `online-mode=false`; não substitui a compra do Minecraft.
 Projeto sem ligação com a Mojang ou a Microsoft.
-
 O exe está em beta ainda, pode haver erros ainda.
