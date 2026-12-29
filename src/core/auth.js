@@ -37,7 +37,7 @@ async function microsoft(grant) {
 }
 const look = p => {
   const s = p.skins?.find(x => x.state === 'ACTIVE');
-  return { skin: s?.url.replace('http:', 'https:'), slim: s?.variant === 'SLIM', capes: (p.capes || []).map(c => ({ id: c.id, alias: c.alias, on: c.state === 'ACTIVE' })) };
+  return { skin: s?.url.replace('http:', 'https:'), slim: s?.variant === 'SLIM', capes: (p.capes || []).map(c => ({ id: c.id, alias: c.alias, on: c.state === 'ACTIVE', url: c.url?.replace('http:', 'https:') })) };
 };
 
 async function api(token, path, method, body, headers = {}) {

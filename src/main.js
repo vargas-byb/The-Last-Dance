@@ -8,7 +8,7 @@ const data = () => app.getPath('userData');
 const root = () => path.join(data(), 'minecraft');
 const gameDir = id => path.join(data(), 'instances', id);
 const stateFile = () => path.join(data(), 'launcher.json');
-let state = { accounts: [], account: null, instances: [], instance: null, settings: { ram: 4096, width: 1280, height: 720, java: '', hide: false, theme: 'lastdance' }, skins: {} };
+let state = { accounts: [], account: null, instances: [], instance: null, settings: { ram: 4096, width: 1280, height: 720, java: '', hide: false, theme: 'lastdance' }, skins: {}, localCapes: {} };
 
 const seal = s => safeStorage.isEncryptionAvailable() ? 'enc:' + safeStorage.encryptString(s).toString('base64') : s;
 const open = s => s?.startsWith('enc:') ? safeStorage.decryptString(Buffer.from(s.slice(4), 'base64')) : s;
@@ -28,7 +28,7 @@ const dataUrl = file => file && fs.existsSync(file) ? 'data:image/png;base64,' +
 
 function view() {
   return { ...state, socialKey: undefined, version: app.getVersion(), totalRam: game.totalRam(), running: !!running,
-    accounts: state.accounts.map(({ token, refresh, ...a }) => ({ ...a, localSkin: dataUrl(state.skins[a.uuid]?.file) })) };
+    accounts: state.accounts.map(({ token, refresh, ...a }) => ({ ...a, localSkin: dataUrl(state.skins[a.uuid]?.file), localCape: dataUrl(state.localCapes[a.uuid]) })) };
 }
 function newInstance({ name, mc, loader, loaderVersion }) {
   need(mc, 'Escolha a versão');
@@ -87,11 +87,14 @@ async function play(server) {
   try {
     const account = await fresh(a, true);
     const dir = gameDir(i.id), skin = state.skins[a.uuid];
-    // Skin de conta local: o mod CustomSkinLoader lê o PNG desta pasta.
-    if (a.type === 'local' && skin && i.loader !== 'vanilla') {
-      const to = path.join(dir, 'CustomSkinLoader', 'LocalSkin', 'skins', a.name + '.png');
-      fs.mkdirSync(path.dirname(to), { recursive: true });
-      fs.copyFileSync(skin.file, to);
+    // Skin e capa de conta local: o mod CustomSkinLoader lê os PNGs destas pastas.
+    const local = [['skins', skin?.file], ['capes', state.localCapes[a.uuid]]].filter(([, file]) => file);
+    if (a.type === 'local' && local.length && i.loader !== 'vanilla') {
+      for (const [folder, file] of local) {
+        const to = path.join(dir, 'CustomSkinLoader', 'LocalSkin', folder, a.name + '.png');
+        fs.mkdirSync(path.dirname(to), { recursive: true });
+        fs.copyFileSync(file, to);
+      }
       try { if (!mods.list(dir).some(f => /customskinloader/i.test(f.file))) await mods.install(dir, 'customskinloader', 'mod', i.mc, i.loader, i.projects ||= {}); }
       catch (e) { send('log', 'Skin local indisponível: ' + e.message + '\n'); }
     }
@@ -168,7 +171,7 @@ const handlers = {
   addLocal: name => addAccount(auth.offline(name)),
   addMicrosoft: async () => { const a = await msLogin(); addAccount({ ...a, token: seal(a.token), refresh: seal(a.refresh) }); },
   useAccount: id => { state.account = id; save(); },
-  removeAccount: id => { state.accounts = state.accounts.filter(a => a.uuid !== id); delete state.skins[id]; state.account = state.accounts[0]?.uuid || null; save(); },
+  removeAccount: id => { state.accounts = state.accounts.filter(a => a.uuid !== id); delete state.skins[id]; delete state.localCapes[id]; state.account = state.accounts[0]?.uuid || null; save(); },
   createInstance: i => { newInstance(i); },
   useInstance: id => { state.instance = id; save(); },
   deleteInstance: id => {
@@ -240,6 +243,34 @@ const handlers = {
       delete state.skins[a.uuid];
       for (const i of state.instances) fs.rmSync(path.join(gameDir(i.id), 'CustomSkinLoader', 'LocalSkin', 'skins', a.name + '.png'), { force: true });
     }
+    save();
+  },
+  localCape: async () => {
+    const a = need(acc(), 'Adicione uma conta primeiro');
+    need(a.type === 'local', 'Conta Microsoft usa as capas da própria conta.');
+    const r = await dialog.showOpenDialog(win, { filters: [{ name: 'Capa PNG', extensions: ['png'] }], properties: ['openFile'] });
+    if (r.canceled) return;
+    const buf = fs.readFileSync(r.filePaths[0]);
+    const w = buf.length > 24 && buf.toString('ascii', 1, 4) === 'PNG' ? buf.readUInt32BE(16) : 0;
+    need([64, 128, 256, 512].includes(w) && buf.readUInt32BE(20) === w / 2 && buf.length < 2e6, 'A capa precisa ser um PNG 64x32 (ou 128x64, 256x128, 512x256).');
+    const to = path.join(data(), 'capes', a.uuid + '.png');
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.writeFileSync(to, buf);
+    state.localCapes[a.uuid] = to;
+    save();
+  },
+  removeLocalCape: () => {
+    const a = need(acc(), 'Adicione uma conta primeiro');
+    delete state.localCapes[a.uuid];
+    for (const i of state.instances) fs.rmSync(path.join(gameDir(i.id), 'CustomSkinLoader', 'LocalSkin', 'capes', a.name + '.png'), { force: true });
+    save();
+  },
+  // Capas ganhas depois do login só aparecem relendo o perfil.
+  refreshProfile: async () => {
+    const a = acc();
+    if (a?.type !== 'msa') return;
+    const { token } = await fresh(a);
+    Object.assign(a, await auth.profile(token));
     save();
   },
   setCape: async id => { const a = need(acc(), 'Sem conta'); const { token } = await fresh(a); await auth.setCape(token, id); Object.assign(a, await auth.profile(token)); save(); },

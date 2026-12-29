@@ -4,6 +4,10 @@
 
 O Windows pode mostrar "O Windows protegeu o computador" porque o app não é assinado: **Mais informações → Executar assim mesmo**.
 
+## Novidades da 0.0.9
+- Corrigido: a capa agora aparece no personagem
+- Conta local pode usar uma capa própria em PNG
+
 ## Novidades da 0.0.8
 - O jogo abre mais rápido: usa o que já está salvo e confere os arquivos em paralelo
 - Java 21 ou mais novo reaproveita as classes já carregadas a partir da segunda abertura

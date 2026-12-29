@@ -122,6 +122,13 @@ function setLaunching(on) {
   if (on) $('#go').textContent = 'Abrindo...';
 }
 
+/** Capa em uso: o PNG da conta local ou a capa ativa da Microsoft. */
+const capeOf = a => a?.type === 'local' ? a.localCape : a?.capes?.find(c => c.on)?.url;
+function wear(player, url) {
+  if (!url) return player.loadCape(null);
+  player.loadCape(url)?.then?.(() => player.render(), () => toast('Não consegui carregar a capa.'));
+}
+
 function drawHero() {
   if (!window.skinview3d) return loadViewer();
   try {
@@ -131,9 +138,10 @@ function drawHero() {
       hero.zoom = .8;
       hero.controls.enableZoom = false;
     }
-    const a = account(), url = a?.localSkin || a?.skin, key = `${url} ${a?.slim}`;
+    const a = account(), url = a?.localSkin || a?.skin, cape = capeOf(a), key = `${url} ${a?.slim} ${cape}`;
     if (key === heroKey) return;
     heroKey = key;
+    wear(hero, cape);
     const done = () => hero.render();
     const loading = url ? hero.loadSkin(url, { model: a.slim ? 'slim' : 'default' }) : hero.loadSkin(blankSkin(), { model: 'default' });
     loading?.then ? loading.then(done, () => toast('Não consegui carregar a skin.')) : done();
@@ -203,6 +211,10 @@ function drawSkin() {
   document.querySelectorAll('#upload,#resetSkin,[data-skin]').forEach(b => { b.disabled = !a; });
   $('#slim').checked = !!a?.slim;
   $('#capeBox').hidden = !(a?.capes?.length);
+  $('#localCapeBox').hidden = a?.type !== 'local';
+  $('#removeCape').disabled = !a?.localCape;
+  $('#capeHelp').textContent = a?.type === 'local' ? 'Capa de conta local: aparece no seu jogo em instâncias com loader (mod CustomSkinLoader), não no Vanilla.'
+    : a && !a.capes?.length ? 'Esta conta Microsoft ainda não tem nenhuma capa.' : '';
   $('#cape').replaceChildren(el('option', { value: '', textContent: 'Sem capa' }), ...(a?.capes || []).map(c => el('option', { value: c.id, textContent: c.alias, selected: c.on })));
   // O visualizador 3D só é carregado quando a aba Skin é aberta.
   if (!shown('skin')) return;
@@ -211,6 +223,8 @@ function drawSkin() {
     viewer ||= new skinview3d.SkinViewer({ canvas: $('#viewer'), width: 320, height: 440 });
     viewer.animation ||= animation();
     const url = a?.localSkin || a?.skin;
+    wear(viewer, capeOf(a));
+    viewer.playerObject.rotation.y = capeOf(a) ? Math.PI * .85 : 0; // de costas, para a capa aparecer
     url ? viewer.loadSkin(url, { model: a.slim ? 'slim' : 'default' })?.catch?.(() => toast('Não consegui carregar a skin.')) : viewer.loadSkin(blankSkin(), { model: 'default' });
   } catch { $('#viewer').hidden = true; }
 }
@@ -263,7 +277,7 @@ $('#nav').onclick = e => {
   if (!v) return;
   if (v === 'instances' && !versions.length) run(loadVersions);
   document.querySelectorAll('.view,#nav button').forEach(n => n.classList.toggle('on', n.id === v || n.dataset.v === v));
-  if (v === 'skin') drawSkin();
+  if (v === 'skin') { drawSkin(); run(act('refreshProfile')); }
   if (v === 'mods' && (!$('#results').childElementCount || searched !== targetKey())) run(() => search());
   if (v === 'console' && logText) drawLog();
   if (v === 'media' && Date.now() - feedAt > 60000) run(() => loadFeed());
@@ -337,6 +351,8 @@ drawCategories();
 document.querySelectorAll('[data-skin]').forEach(b => { b.onclick = () => run(act('defaultSkin', b.dataset.skin), b); });
 $('#upload').onclick = e => run(act('setSkin', $('#slim').checked), e.currentTarget);
 $('#resetSkin').onclick = e => run(act('resetSkin'), e.currentTarget);
+$('#uploadCape').onclick = e => run(act('localCape'), e.currentTarget);
+$('#removeCape').onclick = e => run(act('removeLocalCape'), e.currentTarget);
 $('#cape').onchange = e => run(act('setCape', e.target.value));
 $('#themes').onchange = e => { setTheme(e.target.value); run(act('theme', e.target.value)); };
 $('#ramPresets').onclick = e => {
