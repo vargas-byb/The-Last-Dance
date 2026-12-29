@@ -5,7 +5,8 @@
 O Windows pode mostrar "O Windows protegeu o computador" porque o app não é assinado: **Mais informações → Executar assim mesmo**.
 
 ## Novidades da 0.0.7
-- Tela Jogar nova: seu personagem em 3D e as instâncias em cartões
+- Tela Jogar nova: pista de dança com globo de espelhos, seu personagem dançando e as instâncias em cartões
+- Mods em grade, mostrando o que já está instalado
 - Cada instância ganhou um bloco e mostra quando foi jogada
 - Cabeça da skin ao lado de cada conta
 - Remover uma conta agora pede confirmação

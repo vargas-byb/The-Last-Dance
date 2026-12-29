@@ -187,7 +187,9 @@ const handlers = {
   install: async (id, type) => {
     if (type === 'modpack') return mods.modpack(path.join(data(), 'cache'), id, newInstance, progress).finally(() => progress(null));
     const i = need(inst(), 'Crie uma instância primeiro');
-    await mods.install(gameDir(i.id), id, type, i.mc, i.loader);
+    const file = await mods.install(gameDir(i.id), id, type, i.mc, i.loader);
+    i.projects = { ...i.projects, [id]: file };
+    save();
   },
   preset: async name => {
     const i = need(inst(), 'Crie uma instância primeiro');

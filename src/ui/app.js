@@ -9,6 +9,7 @@ async function run(fn, button) {
   if (button) button.disabled = true;
   try { await fn(); } catch (e) { toast(e.message); }
   if (button) button.disabled = false;
+  if (button?.dataset.id) markInstalled();
 }
 const call = (...a) => api.call(...a);
 const act = (...a) => async () => { await call(...a); await refresh(); };
@@ -26,14 +27,15 @@ async function refresh() {
   $('#who').textContent = a ? `Pronto para jogar, ${a.name}.` : 'Entre com a Microsoft ou crie um nick local para começar.';
   drawPicks();
   $('#go').textContent = S.running ? 'Fechar jogo' : 'Jogar';
-  $('#playInfo').replaceChildren(...(i ? [i.mc, LOADER_NAMES[i.loader], `${+(S.settings.ram / 1024).toFixed(1)} GB de memória`].map(textContent => el('span', { textContent })) : []));
+  $('#nowName').textContent = i ? i.name : 'Sua primeira instância';
+  $('#playInfo').textContent = i ? `Minecraft ${label(i)}. ${ago(i.lastPlayed)}.` : 'Escolha a versão e o loader na aba Instâncias.';
   $('.quick').hidden = !i;
   $('#instanceList').replaceChildren(...S.instances.map(x => {
     const on = x.id === S.instance;
     return el('article', { className: 'card inst' + (on ? ' on' : '') },
       el('div', { className: 'who' }, block(x), el('div', {}, el('b', { textContent: x.name }), el('small', { textContent: ago(x.lastPlayed) }))),
       el('div', { className: 'tags' }, el('span', { textContent: x.mc }), el('span', { textContent: LOADER_NAMES[x.loader] }), on ? el('span', { className: 'sel', textContent: 'Selecionada' }) : null),
-      el('div', { className: 'row' },
+      el('div', { className: 'row actions' },
         on ? null : btn('Usar', act('useInstance', x.id), 'btn sm pri'),
         btn('Mods', async () => { await act('useInstance', x.id)(); $('#nav [data-v=mods]').click(); await search(); }),
         btn('Abrir pasta', async () => { await act('useInstance', x.id)(); await call('openFolder'); }),
@@ -56,6 +58,7 @@ async function refresh() {
   drawSkin();
   saveEnergy();
   await drawInstalled();
+  markInstalled();
 }
 
 // Cada loader tem o seu bloco.
@@ -85,13 +88,26 @@ function head(a) {
 
 /** Personagem da tela Jogar. Só recarrega quando a skin muda. */
 let hero, heroKey;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Passo de dança: quadril, braços alternados e cabeça no ritmo. */
+function dance(player, time) {
+  const t = time * 4.2, s = Math.sin(t), k = player.skin;
+  player.position.y = Math.abs(Math.cos(t)) * 1.2 - .6;
+  player.position.x = s * 1.6;
+  player.rotation.y = .25 + Math.sin(t / 4) * .5;
+  k.body.rotation.z = -s * .06;
+  k.head.rotation.z = s * .14; k.head.rotation.x = Math.abs(s) * .12;
+  k.leftArm.rotation.x = -1.2 - s * 1.1; k.leftArm.rotation.z = .25;
+  k.rightArm.rotation.x = -1.2 + s * 1.1; k.rightArm.rotation.z = -.25;
+  k.leftLeg.rotation.x = Math.max(0, s) * -.45; k.rightLeg.rotation.x = Math.max(0, -s) * -.45;
+}
 function drawHero() {
   if (!window.skinview3d) return loadViewer();
   try {
     if (!hero) {
-      hero = new skinview3d.SkinViewer({ canvas: $('#heroSkin'), width: 230, height: 320 });
-      hero.animation = new skinview3d.IdleAnimation();
-      hero.playerObject.rotation.y = .4;
+      hero = new skinview3d.SkinViewer({ canvas: $('#heroSkin'), width: 300, height: 400 });
+      hero.animation = calm ? new skinview3d.IdleAnimation() : new skinview3d.FunctionAnimation(dance);
+      hero.zoom = .8;
       hero.controls.enableZoom = false;
     }
     const a = account(), url = a?.localSkin || a?.skin, key = `${url} ${a?.slim}`;
@@ -103,14 +119,50 @@ function drawHero() {
   } catch { $('#heroSkin').hidden = true; }
 }
 
+/** Globo de espelhos em pixels, como o do logo. Gira deslocando o brilho entre as pastilhas. */
+let spin = 0;
+function drawBall() {
+  const g = $('#ball').getContext('2d');
+  g.clearRect(0, 0, 24, 24);
+  for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) {
+    const dx = (x - 11.5) / 12, dy = (y - 11.5) / 12, d = dx * dx + dy * dy;
+    if (d > 1) continue;
+    const u = Math.floor((Math.asin(dx / Math.sqrt(1 - dy * dy || 1)) * 5) + spin);
+    const spark = ((u * 7 + y * 13) % 11 + 11) % 11 === 0;
+    const light = spark ? 96 : 24 + 38 * Math.sqrt(1 - d) - dx * 12 - dy * 12 + (((u + y) % 2) ? 7 : 0);
+    g.fillStyle = `hsl(262 ${spark ? 60 : 14}% ${light}%)`;
+    g.fillRect(x, y, .9, .9);
+  }
+}
+drawBall();
+setInterval(() => { if (!calm && shown('play') && !document.body.classList.contains('idle')) { spin++; drawBall(); } }, 320);
+// Piso: algumas pastilhas acendem em tempos diferentes.
+for (let n = 0; n < 80; n++) {
+  const tile = el('i');
+  if (n % 3 === 0 || n % 7 === 0) { tile.className = 'lit l' + (n % 3); tile.style.animationDelay = `-${(n * 37 % 50) / 10}s`; }
+  $('#floor').append(tile);
+}
+
+let installedFiles = new Set();
 async function drawInstalled() {
   const list = await call('installed');
+  installedFiles = new Set(list.map(m => m.file.replace('.disabled', '')));
   $('#installedTitle').textContent = `Instalados nesta instância (${list.length})`;
   $('#installed').replaceChildren(...(list.length ? list.map(m => el('div', { className: 'item' },
     el('div', { className: 'inf' }, m.file.replace('.disabled', ''), el('small', { textContent: m.on ? 'Ativado' : 'Desativado' })),
     btn(m.on ? 'Desativar' : 'Ativar', async () => { await call('toggle', m.type, m.file); await drawInstalled(); }),
-    btn('Remover', async () => { await call('remove', m.type, m.file); await drawInstalled(); })))
+    btn('Remover', async () => { await call('remove', m.type, m.file); await drawInstalled(); markInstalled(); })))
     : [el('p', { className: 'muted', textContent: 'Nada instalado ainda.' })]));
+}
+
+/** Marca na busca o que já está na instância selecionada. */
+function markInstalled() {
+  const done = current()?.projects || {};
+  document.querySelectorAll('#results [data-id]').forEach(b => {
+    const has = installedFiles.has(done[b.dataset.id]);
+    b.textContent = has ? '✓ Instalado' : 'Instalar';
+    b.disabled = has;
+  });
 }
 
 /** Boneco roxo para quem ainda não escolheu skin. */
@@ -232,14 +284,23 @@ async function search(more) {
   const s = ++seq, type = $('#type').value;
   offset = more ? offset + 30 : 0;
   $('#more').hidden = true;
-  const hits = await call('search', $('#query').value, type, { category: $('#category').value, sort: $('#sort').value, offset });
+  if (!more) $('#results').replaceChildren(...Array.from({ length: 6 }, () => el('div', { className: 'item skeleton' })));
+  let hits;
+  try { hits = await call('search', $('#query').value, type, { category: $('#category').value, sort: $('#sort').value, offset }); }
+  catch (e) { if (s === seq && !more) $('#results').replaceChildren(el('p', { className: 'muted', textContent: 'A busca falhou. Confira a internet e clique em Buscar.' })); throw e; }
   if (s !== seq) return;
-  const items = hits.map(h => el('div', { className: 'item' },
-    h.icon ? el('img', { src: h.icon, alt: '', loading: 'lazy' }) : null,
-    el('div', { className: 'inf' }, el('b', { textContent: h.title }), el('small', { textContent: h.description }), el('small', { textContent: h.downloads.toLocaleString('pt-BR') + ' downloads' })),
-    btn('Instalar', async () => { await call('install', h.id, type); await refresh(); toast(h.title + ' instalado.'); })));
+  const items = hits.map(h => {
+    const install = btn('Instalar', async () => { await call('install', h.id, type); await refresh(); toast(h.title + ' instalado.'); }, 'btn sm pri');
+    // Modpack cria uma instância nova, então não há o que marcar.
+    if (type !== 'modpack') install.dataset.id = h.id;
+    return el('article', { className: 'item' },
+      h.icon ? el('img', { src: h.icon, alt: '', loading: 'lazy' }) : el('span', { className: 'noicon' }),
+      el('div', { className: 'inf' }, el('b', { textContent: h.title }), el('small', { textContent: h.description })),
+      el('footer', {}, el('small', { textContent: h.downloads.toLocaleString('pt-BR', { notation: 'compact' }) + ' downloads' }), install));
+  });
   if (more) $('#results').append(...items);
   else $('#results').replaceChildren(...(items.length ? items : [el('p', { className: 'muted', textContent: 'Nada encontrado para essa versão.' })]));
+  markInstalled();
   $('#more').hidden = hits.length < 30;
 }
 $('#searchForm').onsubmit = e => { e.preventDefault(); run(() => search(), e.submitter); };

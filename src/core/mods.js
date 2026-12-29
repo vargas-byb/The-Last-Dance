@@ -39,8 +39,10 @@ async function install(gameDir, id, type, mc, loader, seen = new Set()) {
   if (!v) throw new Error(`Sem versão compatível com ${mc}`);
   const f = v.files.find(x => x.primary) || v.files[0];
   await download(f.url, inside(path.join(gameDir, FOLDER[type]), path.basename(f.filename)), f.hashes.sha1);
+  const file = path.basename(f.filename);
   for (const d of v.dependencies || [])
     if (d.dependency_type === 'required' && d.project_id) await install(gameDir, d.project_id, 'mod', mc, loader, seen);
+  return file;
 }
 
 async function preset(gameDir, name, mc, loader, onProgress) {
