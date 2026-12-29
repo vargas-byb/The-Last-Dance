@@ -21,17 +21,19 @@ function allowed(rules, features = {}) {
   return ok;
 }
 
-/** Lê o version.json (com cache para funcionar sem internet depois). */
+/** version.json do disco na hora; a cópia nova é buscada ao fundo e vale na próxima abertura. */
 async function cached(file, get) {
-  try {
+  const update = async () => {
     const data = await get();
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(data));
+    fs.writeFileSync(file + '.tmp', JSON.stringify(data));
+    fs.renameSync(file + '.tmp', file);
     return data;
-  } catch (e) {
-    if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file));
-    throw e;
-  }
+  };
+  let saved;
+  try { saved = JSON.parse(fs.readFileSync(file)); } catch { return update(); }
+  update().catch(() => {});
+  return saved;
 }
 
 async function resolve(root, mc, loader, loaderVersion, javaPath, onProgress) {
@@ -51,7 +53,7 @@ async function resolve(root, mc, loader, loaderVersion, javaPath, onProgress) {
       minecraftArguments: prof.minecraftArguments || base.minecraftArguments };
   }
   if (!LOADERS[loader]) return base;
-  const prof = await cached(path.join(root, 'versions', `${loader}-${mc}`, 'profile.json'), async () => {
+  const prof = await cached(path.join(root, 'versions', `${loader}-${mc}${loaderVersion ? '-' + loaderVersion : ''}`, 'profile.json'), async () => {
     const list = await json(`${LOADERS[loader]}/versions/loader/${encodeURIComponent(mc)}`);
     if (!list.length) throw new Error(`${loader} ainda não existe para ${mc}`);
     const l = loaderVersion || (list.find(x => x.loader.stable ?? !x.loader.version.includes('beta')) || list[0]).loader.version;
@@ -75,28 +77,31 @@ async function libraries(root, ver, nativesDir, step) {
     let art = lib.downloads?.artifact;
     if (!lib.downloads && !lib.natives) {
       const p = mavenPath(lib.name);
-      art = { path: p, url: (lib.url || 'https://libraries.minecraft.net/') + p, sha1: lib.sha1 };
+      art = { path: p, url: (lib.url || 'https://libraries.minecraft.net/') + p, sha1: lib.sha1, size: lib.size };
     }
     if (art && !cp.has(key)) {
       const dest = inside(dir, art.path || mavenPath(lib.name));
       cp.set(key, dest);
-      if (art.url) jobs.push([art.url, dest, art.sha1]);
+      if (art.url) jobs.push([art.url, dest, art.sha1, art.size]);
     }
     const nat = lib.natives?.[OS]?.replace('${arch}', process.arch === 'ia32' ? '32' : '64');
     const n = nat && lib.downloads?.classifiers?.[nat];
-    if (n) { const dest = inside(dir, n.path); jobs.push([n.url, dest, n.sha1]); natives.push(dest); }
+    if (n) { const dest = inside(dir, n.path); jobs.push([n.url, dest, n.sha1, n.size]); natives.push(dest); }
   }
   await pool(jobs, j => download(...j), 12, step);
   fs.mkdirSync(nativesDir, { recursive: true });
   for (const f of natives)
     for (const e of new AdmZip(f).getEntries())
-      if (!e.isDirectory && !e.entryName.startsWith('META-INF')) fs.writeFileSync(inside(nativesDir, e.entryName), e.getData());
+      if (!e.isDirectory && !e.entryName.startsWith('META-INF')) {
+        const to = inside(nativesDir, e.entryName);
+        if (fs.statSync(to, { throwIfNoEntry: false })?.size !== e.header.size) fs.writeFileSync(to, e.getData());
+      }
   return [...cp.values()];
 }
 
 async function assets(root, ver, gameDir, step) {
   const dir = path.join(root, 'assets'), idx = ver.assetIndex;
-  const file = await download(idx.url, path.join(dir, 'indexes', idx.id + '.json'), idx.sha1);
+  const file = await download(idx.url, path.join(dir, 'indexes', idx.id + '.json'), idx.sha1, idx.size);
   const data = JSON.parse(fs.readFileSync(file));
   const objs = Object.entries(data.objects);
   const at = h => path.join(dir, 'objects', h.slice(0, 2), h);
@@ -140,20 +145,28 @@ async function java(root, ver, step) {
 
 /** Instala o que faltar e abre o jogo. Devolve o processo. */
 async function launch({ root, gameDir, mc, loader = 'vanilla', loaderVersion, account, ram = 4096, width = 1280, height = 720, server, javaPath, onProgress = () => {} }) {
-  const step = label => (done, total) => onProgress({ label, done, total });
+  // As três conferências rodam juntas e somam numa barra só.
+  const parts = {};
+  const step = key => (done, total) => {
+    parts[key] = [done, total];
+    const all = Object.values(parts);
+    onProgress({ label: 'Preparando o jogo', done: all.reduce((n, p) => n + p[0], 0), total: all.reduce((n, p) => n + p[1], 0) });
+  };
   fs.mkdirSync(gameDir, { recursive: true });
   onProgress({ label: 'Lendo a versão' });
   const ver = await resolve(root, mc, loader, loaderVersion, javaPath, onProgress);
   const nativesDir = path.join(root, 'versions', mc, 'natives');
-  let jar = await download(ver.downloads.client.url, path.join(root, 'versions', mc, mc + '.jar'), ver.downloads.client.sha1);
+  let jar = await download(ver.downloads.client.url, path.join(root, 'versions', mc, mc + '.jar'), ver.downloads.client.sha1, ver.downloads.client.size);
   if (ver.ownJar) { // o Forge espera o jar com o nome da própria versão
     const own = inside(path.join(root, 'versions'), `${ver.id}/${ver.id}.jar`);
     if (!fs.existsSync(own)) { fs.mkdirSync(path.dirname(own), { recursive: true }); fs.copyFileSync(jar, own); }
     jar = own;
   }
-  const cp = await libraries(root, ver, nativesDir, step('Bibliotecas'));
-  const legacy = await assets(root, ver, gameDir, step('Sons e texturas'));
-  const bin = javaPath || await java(root, ver, step('Java'));
+  const [cp, legacy, bin] = await Promise.all([
+    libraries(root, ver, nativesDir, step('libs')),
+    assets(root, ver, gameDir, step('assets')),
+    javaPath || java(root, ver, step('java')),
+  ]);
 
   const vars = {
     auth_player_name: account.name, auth_uuid: account.uuid, auth_access_token: account.token || '0',
@@ -171,8 +184,11 @@ async function launch({ root, gameDir, mc, loader = 'vanilla', loaderVersion, ac
     .map(a => a.replace(/\$\{(\w+)\}/g, (m, k) => vars[k] ?? m));
 
   const jvm = [`-Xmx${ram}M`, `-Xms${Math.min(ram, 512)}M`];
+  // Java 21+ guarda as classes já carregadas e abre mais rápido da segunda vez em diante.
+  if (!javaPath && ver.javaVersion?.majorVersion >= 21)
+    jvm.push('-XX:+IgnoreUnrecognizedVMOptions', '-XX:+AutoCreateSharedArchive', `-XX:SharedArchiveFile=${path.join(root, 'versions', mc, `${loader}.jsa`)}`, '-Xshare:auto', '-Xlog:cds=off', '-Xlog:cds+dynamic=off');
   const log = ver.logging?.client;
-  if (log) jvm.push(log.argument.replace('${path}', await download(log.file.url, path.join(root, 'assets', 'log_configs', log.file.id), log.file.sha1)));
+  if (log) jvm.push(log.argument.replace('${path}', await download(log.file.url, path.join(root, 'assets', 'log_configs', log.file.id), log.file.sha1, log.file.size)));
   let game;
   if (ver.arguments) {
     jvm.push(...fill(ver.arguments.jvm));

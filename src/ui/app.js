@@ -26,7 +26,7 @@ async function refresh() {
     el('button', { type: 'button', className: 'btn sm', textContent: '✕', title: `Remover ${x.name}`, ariaLabel: `Remover a conta ${x.name}`, onclick: e => run(async () => { if (confirm(`Remover a conta "${x.name}" deste launcher?`)) await act('removeAccount', x.uuid)(); }, e.currentTarget) }))));
   $('#who').textContent = a ? `Pronto para jogar, ${a.name}.` : 'Entre com a Microsoft ou crie um nick local para começar.';
   drawPicks();
-  $('#go').textContent = S.running ? 'Fechar jogo' : 'Jogar';
+  if (!launching) $('#go').textContent = S.running ? 'Fechar jogo' : 'Jogar';
   $('#nowName').textContent = i ? i.name : 'Sua primeira instância';
   $('#playInfo').textContent = i ? `Minecraft ${label(i)}. ${ago(i.lastPlayed)}.` : 'Escolha a versão e o loader na aba Instâncias.';
   $('.quick').hidden = !i;
@@ -71,9 +71,10 @@ function ago(time) {
 }
 function drawPicks() {
   const strip = $('#picks'), x = strip.scrollLeft;
-  strip.replaceChildren(...(S.instances.length ? S.instances.map(i => el('button', { type: 'button', className: 'pick' + (i.id === S.instance ? ' on' : ''), ariaPressed: String(i.id === S.instance), onclick: () => run(act('useInstance', i.id)) },
-    block(i), el('span', {}, el('b', { textContent: i.name }), el('small', { textContent: label(i) }))))
-    : [el('button', { type: 'button', className: 'pick', textContent: '+ Criar a primeira instância', onclick: () => $('#nav [data-v=instances]').click() })]));
+  const add = text => el('button', { type: 'button', className: 'pick add', textContent: text, onclick: () => $('#nav [data-v=instances]').click() });
+  strip.replaceChildren(...(S.instances.length ? [...S.instances.map(i => el('button', { type: 'button', className: 'pick' + (i.id === S.instance ? ' on' : ''), ariaPressed: String(i.id === S.instance), onclick: () => run(act('useInstance', i.id)) },
+    block(i), el('span', {}, el('b', { textContent: i.name }), el('small', { textContent: label(i) }), el('small', { textContent: ago(i.lastPlayed) })))), add('+ Nova instância')]
+    : [add('+ Criar a primeira instância')]));
   strip.scrollLeft = x;
 }
 
@@ -91,6 +92,7 @@ let hero, heroKey;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Passo de dança: quadril, braços alternados e cabeça no ritmo. */
 function dance(player, time) {
+  if (launching) return cheer(player, time);
   const t = time * 4.2, s = Math.sin(t), k = player.skin;
   player.position.y = Math.abs(Math.cos(t)) * 1.2 - .6;
   player.position.x = s * 1.6;
@@ -101,6 +103,25 @@ function dance(player, time) {
   k.rightArm.rotation.x = -1.2 + s * 1.1; k.rightArm.rotation.z = -.25;
   k.leftLeg.rotation.x = Math.max(0, s) * -.45; k.rightLeg.rotation.x = Math.max(0, -s) * -.45;
 }
+/** Comemoração enquanto o jogo abre: pulos, braços para cima e uma volta. */
+function cheer(player, time) {
+  const hop = Math.abs(Math.sin(time * 6)), k = player.skin;
+  player.position.set(0, hop * 2.5 - .6, 0);
+  player.rotation.y = time * 2.5;
+  k.body.rotation.z = k.head.rotation.z = 0; k.head.rotation.x = -.2;
+  k.leftArm.rotation.set(-2.9, 0, .35 + hop * .2); k.rightArm.rotation.set(-2.9, 0, -.35 - hop * .2);
+  k.leftLeg.rotation.x = k.rightLeg.rotation.x = 0;
+}
+
+let launching = false;
+/** Luzes, personagem e botão entram em clima de show enquanto o jogo é preparado. */
+function setLaunching(on) {
+  launching = on;
+  document.body.classList.toggle('launching', on);
+  $('#go').style.removeProperty('--p');
+  if (on) $('#go').textContent = 'Abrindo...';
+}
+
 function drawHero() {
   if (!window.skinview3d) return loadViewer();
   try {
@@ -259,7 +280,9 @@ $('#server').onkeydown = e => { if (e.key === 'Enter' && !S.running) $('#go').cl
 $('#go').onclick = e => run(async () => {
   if (S.running) return call('stop');
   logText = '';
-  await call('play', $('#server').value);
+  setLaunching(true);
+  try { await call('play', $('#server').value); }
+  finally { setLaunching(false); $('#go').textContent = S.running ? 'Fechar jogo' : 'Jogar'; }
   await refresh();
 }, e.currentTarget);
 $('#newInstance').onsubmit = e => { e.preventDefault(); run(async () => { await act('createInstance', Object.fromEntries(new FormData(e.target)))(); toast('Instância criada.'); }, e.submitter); };
@@ -386,7 +409,13 @@ $('#reload').onclick = e => run(() => loadFeed(), e.currentTarget);
 $('#morePosts').onclick = e => run(() => loadFeed(true), e.currentTarget);
 $('#zoom').onclick = () => $('#zoom').close();
 api.on('progress', p => {
-  $('#bar').hidden = !p;
+  if (launching && p?.total) {
+    const pct = Math.floor(p.done / p.total * 100);
+    $('#go').style.setProperty('--p', pct + '%');
+    $('#go').textContent = `Preparando ${pct}%`;
+  }
+  // Na tela Jogar o próprio botão mostra o andamento.
+  $('#bar').hidden = !p || (launching && !!p.total && shown('play'));
   if (!p) return;
   $('#barText').textContent = p.total ? `${p.label} ${p.done}/${p.total}` : p.label;
   p.total ? $('#barValue').value = p.done / p.total : $('#barValue').removeAttribute('value');

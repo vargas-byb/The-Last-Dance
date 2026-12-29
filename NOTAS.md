@@ -4,6 +4,13 @@
 
 O Windows pode mostrar "O Windows protegeu o computador" porque o app não é assinado: **Mais informações → Executar assim mesmo**.
 
+## Novidades da 0.0.8
+- O jogo abre mais rápido: usa o que já está salvo e confere os arquivos em paralelo
+- Java 21 ou mais novo reaproveita as classes já carregadas a partir da segunda abertura
+- O botão Jogar mostra o andamento, com luzes aceleradas e comemoração
+- Personagem sobre a pista, título menor e atalho de nova instância
+- Corrigido: modpacks com versões diferentes do loader dividiam o mesmo perfil
+
 ## Novidades da 0.0.7
 - Tela Jogar nova: pista de dança com globo de espelhos, seu personagem dançando e as instâncias em cartões
 - Mods em grade, mostrando o que já está instalado
