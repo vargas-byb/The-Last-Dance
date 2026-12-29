@@ -10,6 +10,12 @@ O Windows pode mostrar "O Windows protegeu o computador" porque o app não é as
 - O botão Jogar mostra o andamento, com luzes aceleradas e comemoração
 - Personagem sobre a pista, título menor e atalho de nova instância
 - Corrigido: modpacks com versões diferentes do loader dividiam o mesmo perfil
+- Corrigido: apagar uma instância trocava a selecionada, e dava para apagar durante a abertura do jogo
+- Corrigido: instalar mods podia deixar duas versões da mesma dependência
+- Corrigido: modpack que falhava deixava uma instância pela metade
+- Corrigido: texturas e shaders com dependências falhavam em instâncias Vanilla
+- Corrigido: a busca de mods não atualizava ao trocar de instância e "Carregar mais" podia pular resultados
+- Conta Microsoft abre o jogo mesmo sem internet, e o launcher espera quando o Modrinth limita os pedidos
 
 ## Novidades da 0.0.7
 - Tela Jogar nova: pista de dança com globo de espelhos, seu personagem dançando e as instâncias em cartões

@@ -31,28 +31,36 @@ async function best(id, mc, loader, type) {
   return list.find(v => v.version_type === 'release') || list[0];
 }
 
-async function install(gameDir, id, type, mc, loader, seen = new Set()) {
-  if (seen.has(id)) return;
+/** have: projeto -> arquivo já instalado, para nunca ficar com duas versões do mesmo mod. */
+async function install(gameDir, id, type, mc, loader, have = {}, seen = new Set()) {
+  if (seen.has(id)) return have[id];
   seen.add(id);
+  if (have[id]) {
+    const at = path.join(gameDir, FOLDER[type], have[id]);
+    if (fs.existsSync(at)) return have[id];
+    if (fs.existsSync(at + '.disabled')) { fs.renameSync(at + '.disabled', at); return have[id]; }
+  }
   if (type === 'mod' && loader === 'vanilla') throw new Error('Mods precisam de uma instância com loader (Fabric, Quilt, Forge ou NeoForge).');
   const v = await best(id, mc, loader, type);
   if (!v) throw new Error(`Sem versão compatível com ${mc}`);
   const f = v.files.find(x => x.primary) || v.files[0];
   await download(f.url, inside(path.join(gameDir, FOLDER[type]), path.basename(f.filename)), f.hashes.sha1);
   const file = path.basename(f.filename);
+  have[id] = file;
+  // Textura ou shader no Vanilla não tem onde colocar dependência que é mod.
   for (const d of v.dependencies || [])
-    if (d.dependency_type === 'required' && d.project_id) await install(gameDir, d.project_id, 'mod', mc, loader, seen);
+    if (d.dependency_type === 'required' && d.project_id && loader !== 'vanilla') await install(gameDir, d.project_id, 'mod', mc, loader, have, seen);
   return file;
 }
 
-async function preset(gameDir, name, mc, loader, onProgress) {
+async function preset(gameDir, name, mc, loader, onProgress, have = {}) {
   const slugs = PRESETS[loader][name], skipped = [], seen = new Set();
   let i = 0;
   for (const s of slugs) {
     onProgress({ label: 'Instalando ' + s, done: i++, total: slugs.length });
     try {
       const p = await json(`${API}/project/${s}`);
-      await install(gameDir, p.id, 'mod', mc, loader, seen);
+      await install(gameDir, p.id, 'mod', mc, loader, have, seen);
     } catch { skipped.push(s); }
   }
   return skipped;
@@ -95,5 +103,10 @@ async function modpack(cacheDir, id, makeInstance, onProgress) {
         fs.mkdirSync(path.dirname(to), { recursive: true });
         fs.writeFileSync(to, e.getData());
       }
+  // Mods do pacote que vieram do Modrinth, para não serem baixados de novo como dependência.
+  return Object.fromEntries(index.files.flatMap(x => {
+    const project = /cdn\.modrinth\.com\/data\/([^/]+)\//.exec(x.downloads[0])?.[1];
+    return project && x.path.startsWith('mods/') ? [[project, x.path.slice(5)]] : [];
+  }));
 }
 module.exports = { search, install, preset, list, toggle, remove, modpack };

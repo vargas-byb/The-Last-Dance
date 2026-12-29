@@ -146,12 +146,10 @@ async function java(root, ver, step) {
 /** Instala o que faltar e abre o jogo. Devolve o processo. */
 async function launch({ root, gameDir, mc, loader = 'vanilla', loaderVersion, account, ram = 4096, width = 1280, height = 720, server, javaPath, onProgress = () => {} }) {
   // As três conferências rodam juntas e somam numa barra só.
-  const parts = {};
-  const step = key => (done, total) => {
-    parts[key] = [done, total];
-    const all = Object.values(parts);
-    onProgress({ label: 'Preparando o jogo', done: all.reduce((n, p) => n + p[0], 0), total: all.reduce((n, p) => n + p[1], 0) });
-  };
+  const parts = { libs: 0, assets: 0, java: 0 };
+  const report = () => onProgress({ label: 'Preparando o jogo', done: Math.floor(parts.libs + parts.assets + parts.java), total: 300 });
+  const step = key => (done, total) => { parts[key] = done / total * 100; report(); };
+  const finished = key => value => { parts[key] = 100; report(); return value; };
   fs.mkdirSync(gameDir, { recursive: true });
   onProgress({ label: 'Lendo a versão' });
   const ver = await resolve(root, mc, loader, loaderVersion, javaPath, onProgress);
@@ -162,11 +160,14 @@ async function launch({ root, gameDir, mc, loader = 'vanilla', loaderVersion, ac
     if (!fs.existsSync(own)) { fs.mkdirSync(path.dirname(own), { recursive: true }); fs.copyFileSync(jar, own); }
     jar = own;
   }
-  const [cp, legacy, bin] = await Promise.all([
-    libraries(root, ver, nativesDir, step('libs')),
-    assets(root, ver, gameDir, step('assets')),
-    javaPath || java(root, ver, step('java')),
+  const results = await Promise.allSettled([
+    libraries(root, ver, nativesDir, step('libs')).then(finished('libs')),
+    assets(root, ver, gameDir, step('assets')).then(finished('assets')),
+    Promise.resolve(javaPath || java(root, ver, step('java'))).then(finished('java')),
   ]);
+  const failed = results.find(r => r.status === 'rejected');
+  if (failed) throw failed.reason;
+  const [cp, legacy, bin] = results.map(r => r.value);
 
   const vars = {
     auth_player_name: account.name, auth_uuid: account.uuid, auth_access_token: account.token || '0',

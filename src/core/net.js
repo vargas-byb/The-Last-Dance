@@ -5,6 +5,10 @@ async function req(url, opts = {}, tries = 3) {
   for (let i = 1; ; i++) {
     try {
       const r = await fetch(url, { signal: AbortSignal.timeout(300000), ...opts, headers: { 'User-Agent': UA, ...opts.headers } });
+      if (r.status === 429 && i < tries) {
+        await new Promise(s => setTimeout(s, Math.min(+r.headers.get('retry-after') || 2, 60) * 1000));
+        continue;
+      }
       if (r.status >= 500 && i < tries) throw new Error('HTTP ' + r.status);
       return r;
     } catch (e) {
@@ -46,10 +50,14 @@ async function fetchFile(url, dest, hash, size) {
   }
 }
 async function pool(items, fn, n = 16, onStep) {
-  let i = 0, done = 0;
+  let i = 0, done = 0, error;
+  // Na primeira falha ninguém pega item novo, e o erro só sai depois que todos param.
   await Promise.all(Array.from({ length: n }, async () => {
-    while (i < items.length) { await fn(items[i++]); onStep?.(++done, items.length); }
+    while (!error && i < items.length) {
+      try { await fn(items[i++]); onStep?.(++done, items.length); } catch (e) { error ||= e; }
+    }
   }));
+  if (error) throw error;
 }
 /** Caminho dentro de base, ou erro (nomes vindos da internet). */
 function inside(base, rel) {

@@ -264,7 +264,7 @@ $('#nav').onclick = e => {
   if (v === 'instances' && !versions.length) run(loadVersions);
   document.querySelectorAll('.view,#nav button').forEach(n => n.classList.toggle('on', n.id === v || n.dataset.v === v));
   if (v === 'skin') drawSkin();
-  if (v === 'mods' && !$('#results').childElementCount) run(() => search());
+  if (v === 'mods' && (!$('#results').childElementCount || searched !== targetKey())) run(() => search());
   if (v === 'console' && logText) drawLog();
   if (v === 'media' && Date.now() - feedAt > 60000) run(() => loadFeed());
   saveEnergy();
@@ -298,20 +298,23 @@ const CATEGORIES = {
   shader: { cartoon: 'Cartoon', fantasy: 'Fantasia', realistic: 'Realista', 'vanilla-like': 'Estilo vanilla' },
   resourcepack: { decoration: 'Decoração', realistic: 'Realista', simplistic: 'Simples', themed: 'Temático', 'vanilla-like': 'Estilo vanilla' },
 };
-let offset = 0, seq = 0;
+let offset = 0, seq = 0, searched;
+const targetKey = () => current() && `${current().mc} ${current().loader}`;
 function drawCategories() {
   $('#category').replaceChildren(el('option', { value: '', textContent: 'Todas as categorias' }),
     ...Object.entries(CATEGORIES[$('#type').value]).map(([value, textContent]) => el('option', { value, textContent })));
 }
 async function search(more) {
   const s = ++seq, type = $('#type').value;
-  offset = more ? offset + 30 : 0;
+  const from = more ? offset + 30 : 0;
+  searched = targetKey();
   $('#more').hidden = true;
   if (!more) $('#results').replaceChildren(...Array.from({ length: 6 }, () => el('div', { className: 'item skeleton' })));
   let hits;
-  try { hits = await call('search', $('#query').value, type, { category: $('#category').value, sort: $('#sort').value, offset }); }
+  try { hits = await call('search', $('#query').value, type, { category: $('#category').value, sort: $('#sort').value, offset: from }); }
   catch (e) { if (s === seq && !more) $('#results').replaceChildren(el('p', { className: 'muted', textContent: 'A busca falhou. Confira a internet e clique em Buscar.' })); throw e; }
   if (s !== seq) return;
+  offset = from;
   const items = hits.map(h => {
     const install = btn('Instalar', async () => { await call('install', h.id, type); await refresh(); toast(h.title + ' instalado.'); }, 'btn sm pri');
     // Modpack cria uma instância nova, então não há o que marcar.
@@ -322,7 +325,7 @@ async function search(more) {
       el('footer', {}, el('small', { textContent: h.downloads.toLocaleString('pt-BR', { notation: 'compact' }) + ' downloads' }), install));
   });
   if (more) $('#results').append(...items);
-  else $('#results').replaceChildren(...(items.length ? items : [el('p', { className: 'muted', textContent: 'Nada encontrado para essa versão.' })]));
+  else $('#results').replaceChildren(...(items.length ? items : [el('p', { className: 'muted', textContent: type === 'mod' && current()?.loader === 'vanilla' ? 'Instâncias Vanilla não aceitam mods. Crie uma com Fabric, Quilt, Forge ou NeoForge.' : 'Nada encontrado para essa versão.' })]));
   markInstalled();
   $('#more').hidden = hits.length < 30;
 }

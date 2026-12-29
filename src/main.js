@@ -42,10 +42,16 @@ function newInstance({ name, mc, loader, loaderVersion }) {
 }
 
 /** Renova o token Microsoft quando estiver perto de vencer. */
-async function fresh(a) {
+async function fresh(a, offlineOk) {
   if (a.type !== 'msa') return a;
   if (Date.now() < a.expires) return { ...a, token: open(a.token) };
-  const n = await auth.microsoft({ refresh_token: open(a.refresh) });
+  let n;
+  try { n = await auth.microsoft({ refresh_token: open(a.refresh) }); }
+  catch (e) {
+    // Sem internet ainda dá para jogar sozinho com o último token.
+    if (offlineOk && e.message.startsWith('Sem resposta de')) return { ...a, token: open(a.token) };
+    throw e;
+  }
   Object.assign(a, n, { token: seal(n.token), refresh: seal(n.refresh) });
   save();
   return n;
@@ -79,14 +85,14 @@ async function play(server) {
   const a = need(acc(), 'Adicione uma conta primeiro');
   busy = true;
   try {
-    const account = await fresh(a);
+    const account = await fresh(a, true);
     const dir = gameDir(i.id), skin = state.skins[a.uuid];
     // Skin de conta local: o mod CustomSkinLoader lê o PNG desta pasta.
     if (a.type === 'local' && skin && i.loader !== 'vanilla') {
       const to = path.join(dir, 'CustomSkinLoader', 'LocalSkin', 'skins', a.name + '.png');
       fs.mkdirSync(path.dirname(to), { recursive: true });
       fs.copyFileSync(skin.file, to);
-      try { if (!mods.list(dir).some(f => /customskinloader/i.test(f.file))) await mods.install(dir, 'customskinloader', 'mod', i.mc, i.loader); }
+      try { if (!mods.list(dir).some(f => /customskinloader/i.test(f.file))) await mods.install(dir, 'customskinloader', 'mod', i.mc, i.loader, i.projects ||= {}); }
       catch (e) { send('log', 'Skin local indisponível: ' + e.message + '\n'); }
     }
     const { ram, width, height, java, hide } = state.settings;
@@ -97,7 +103,7 @@ async function play(server) {
     const out = d => send('log', String(d).replaceAll(account.token || '\0', '***'));
     child.stdout.on('data', out);
     child.stderr.on('data', out);
-    const end = msg => { running = null; win.show(); send('exit', msg); };
+    const end = msg => { running = null; if (!win.isDestroyed()) win.show(); send('exit', msg); };
     child.on('error', e => end('Não consegui abrir o Java: ' + e.message));
     child.on('exit', code => end(code ? `O jogo fechou com erro (código ${code}). Veja o Console.` : null));
     child.on('spawn', () => hide && win.minimize());
@@ -166,11 +172,11 @@ const handlers = {
   createInstance: i => { newInstance(i); },
   useInstance: id => { state.instance = id; save(); },
   deleteInstance: id => {
-    need(!running, 'Feche o jogo antes');
+    need(!running && !busy, 'Feche o jogo antes');
     const i = need(state.instances.find(x => x.id === id), 'Instância não encontrada');
     fs.rmSync(gameDir(i.id), { recursive: true, force: true });
     state.instances = state.instances.filter(x => x !== i);
-    state.instance = state.instances[0]?.id || null;
+    if (state.instance === id) state.instance = state.instances[0]?.id || null;
     save();
   },
   openFolder: () => { const d = inst() ? gameDir(inst().id) : data(); fs.mkdirSync(d, { recursive: true }); return shell.openPath(d); },
@@ -185,16 +191,33 @@ const handlers = {
   search: (q, type, opts) => mods.search(String(q), type, inst()?.mc, inst()?.loader || 'fabric', opts),
   loaderVersions: loader => forge.supported(loader === 'neoforge' ? 'neoforge' : 'forge'),
   install: async (id, type) => {
-    if (type === 'modpack') return mods.modpack(path.join(data(), 'cache'), id, newInstance, progress).finally(() => progress(null));
+    if (type === 'modpack') {
+      const previous = state.instance;
+      let made;
+      try {
+        const projects = await mods.modpack(path.join(data(), 'cache'), id, o => { const dir = newInstance(o); made = inst(); return dir; }, progress);
+        made.projects = projects;
+        save();
+      } catch (e) {
+        // Não deixa uma instância pela metade.
+        if (made) {
+          fs.rmSync(gameDir(made.id), { recursive: true, force: true });
+          state.instances = state.instances.filter(x => x !== made);
+          state.instance = previous;
+          save();
+        }
+        throw e;
+      } finally { progress(null); }
+      return;
+    }
     const i = need(inst(), 'Crie uma instância primeiro');
-    const file = await mods.install(gameDir(i.id), id, type, i.mc, i.loader);
-    i.projects = { ...i.projects, [id]: file };
-    save();
+    try { await mods.install(gameDir(i.id), id, type, i.mc, i.loader, i.projects ||= {}); }
+    finally { save(); }
   },
   preset: async name => {
     const i = need(inst(), 'Crie uma instância primeiro');
     need(i.loader !== 'vanilla', 'Crie uma instância Fabric para usar os pacotes.');
-    return mods.preset(gameDir(i.id), name, i.mc, i.loader, progress).finally(() => progress(null));
+    return mods.preset(gameDir(i.id), name, i.mc, i.loader, progress, i.projects ||= {}).finally(() => { save(); progress(null); });
   },
   installed: () => inst() ? mods.list(gameDir(inst().id)) : [],
   toggle: (type, file) => mods.toggle(gameDir(inst().id), type, file),
