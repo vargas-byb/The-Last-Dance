@@ -92,6 +92,8 @@ async function play(server) {
     const { ram, width, height, java, hide } = state.settings;
     const child = await game.launch({ root: root(), gameDir: dir, mc: i.mc, loader: i.loader, loaderVersion: i.loaderVersion, account, ram, width, height, javaPath: java, server: server?.trim(), onProgress: progress });
     running = child;
+    i.lastPlayed = Date.now();
+    save();
     const out = d => send('log', String(d).replaceAll(account.token || '\0', '***'));
     child.stdout.on('data', out);
     child.stderr.on('data', out);

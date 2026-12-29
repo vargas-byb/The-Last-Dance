@@ -4,6 +4,13 @@
 
 O Windows pode mostrar "O Windows protegeu o computador" porque o app não é assinado: **Mais informações → Executar assim mesmo**.
 
+## Novidades da 0.0.7
+- Tela Jogar nova: seu personagem em 3D e as instâncias em cartões
+- Cada instância ganhou um bloco e mostra quando foi jogada
+- Cabeça da skin ao lado de cada conta
+- Remover uma conta agora pede confirmação
+- A barra de progresso aparece em todas as abas
+
 ## Novidades da 0.0.6
 - Corrigida a troca de tema
 - Visual novo nas abas Instâncias, Mídias, Skin e Configurações

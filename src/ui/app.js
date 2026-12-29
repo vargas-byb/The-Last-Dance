@@ -21,17 +21,17 @@ async function refresh() {
   S = await call('state');
   const a = account(), i = current();
   $('#accounts').replaceChildren(...S.accounts.map(x => el('div', { className: 'acc' + (x.uuid === S.account ? ' on' : '') },
-    el('button', { type: 'button', onclick: () => run(act('useAccount', x.uuid)) }, x.name, el('small', { textContent: x.type === 'msa' ? 'Microsoft' : 'Local' })),
-    btn('✕', act('removeAccount', x.uuid)))));
+    el('button', { type: 'button', onclick: () => run(act('useAccount', x.uuid)) }, head(x), el('span', {}, x.name, el('small', { textContent: x.type === 'msa' ? 'Microsoft' : 'Local' }))),
+    el('button', { type: 'button', className: 'btn sm', textContent: '✕', title: `Remover ${x.name}`, ariaLabel: `Remover a conta ${x.name}`, onclick: e => run(async () => { if (confirm(`Remover a conta "${x.name}" deste launcher?`)) await act('removeAccount', x.uuid)(); }, e.currentTarget) }))));
   $('#who').textContent = a ? `Pronto para jogar, ${a.name}.` : 'Entre com a Microsoft ou crie um nick local para começar.';
-  $('#instance').replaceChildren(...(S.instances.length ? S.instances.map(x => el('option', { value: x.id, textContent: `${x.name} (${label(x)})`, selected: x.id === S.instance })) : [el('option', { textContent: 'Nenhuma instância ainda' })]));
+  drawPicks();
   $('#go').textContent = S.running ? 'Fechar jogo' : 'Jogar';
   $('#playInfo').replaceChildren(...(i ? [i.mc, LOADER_NAMES[i.loader], `${+(S.settings.ram / 1024).toFixed(1)} GB de memória`].map(textContent => el('span', { textContent })) : []));
   $('.quick').hidden = !i;
   $('#instanceList').replaceChildren(...S.instances.map(x => {
     const on = x.id === S.instance;
     return el('article', { className: 'card inst' + (on ? ' on' : '') },
-      el('div', { className: 'who' }, el('i', { textContent: x.name[0].toUpperCase() }), el('b', { textContent: x.name })),
+      el('div', { className: 'who' }, block(x), el('div', {}, el('b', { textContent: x.name }), el('small', { textContent: ago(x.lastPlayed) }))),
       el('div', { className: 'tags' }, el('span', { textContent: x.mc }), el('span', { textContent: LOADER_NAMES[x.loader] }), on ? el('span', { className: 'sel', textContent: 'Selecionada' }) : null),
       el('div', { className: 'row' },
         on ? null : btn('Usar', act('useInstance', x.id), 'btn sm pri'),
@@ -58,6 +58,51 @@ async function refresh() {
   await drawInstalled();
 }
 
+// Cada loader tem o seu bloco.
+const BLOCKS = { vanilla: 'terra', fabric: 'endstone', quilt: 'stone', forge: 'netherrack', neoforge: 'netherrack' };
+const block = i => el('span', { className: 'mini' }, el('span', { className: `cube ${BLOCKS[i.loader]}` }, el('i'), el('i'), el('i')));
+function ago(time) {
+  if (!time) return 'Ainda não jogada';
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(time).setHours(0, 0, 0, 0)) / 864e5);
+  return days <= 0 ? 'Jogada hoje' : days === 1 ? 'Jogada ontem' : `Jogada há ${days} dias`;
+}
+function drawPicks() {
+  const strip = $('#picks'), x = strip.scrollLeft;
+  strip.replaceChildren(...(S.instances.length ? S.instances.map(i => el('button', { type: 'button', className: 'pick' + (i.id === S.instance ? ' on' : ''), ariaPressed: String(i.id === S.instance), onclick: () => run(act('useInstance', i.id)) },
+    block(i), el('span', {}, el('b', { textContent: i.name }), el('small', { textContent: label(i) }))))
+    : [el('button', { type: 'button', className: 'pick', textContent: '+ Criar a primeira instância', onclick: () => $('#nav [data-v=instances]').click() })]));
+  strip.scrollLeft = x;
+}
+
+/** Cabeça da skin (rosto + camada do chapéu) para a lista de contas. */
+function head(a) {
+  const c = el('canvas', { width: 8, height: 8, className: 'face' }), g = c.getContext('2d');
+  const paint = img => { g.drawImage(img, 8, 8, 8, 8, 0, 0, 8, 8); g.drawImage(img, 40, 8, 8, 8, 0, 0, 8, 8); };
+  const url = a.localSkin || a.skin;
+  if (url) { const img = new Image(); img.onload = () => paint(img); img.src = url; } else paint(blankSkin());
+  return c;
+}
+
+/** Personagem da tela Jogar. Só recarrega quando a skin muda. */
+let hero, heroKey;
+function drawHero() {
+  if (!window.skinview3d) return loadViewer();
+  try {
+    if (!hero) {
+      hero = new skinview3d.SkinViewer({ canvas: $('#heroSkin'), width: 230, height: 320 });
+      hero.animation = new skinview3d.IdleAnimation();
+      hero.playerObject.rotation.y = .4;
+      hero.controls.enableZoom = false;
+    }
+    const a = account(), url = a?.localSkin || a?.skin, key = `${url} ${a?.slim}`;
+    if (key === heroKey) return;
+    heroKey = key;
+    const done = () => hero.render();
+    const loading = url ? hero.loadSkin(url, { model: a.slim ? 'slim' : 'default' }) : hero.loadSkin(blankSkin(), { model: 'default' });
+    loading?.then ? loading.then(done, () => toast('Não consegui carregar a skin.')) : done();
+  } catch { $('#heroSkin').hidden = true; }
+}
+
 async function drawInstalled() {
   const list = await call('installed');
   $('#installedTitle').textContent = `Instalados nesta instância (${list.length})`;
@@ -68,15 +113,16 @@ async function drawInstalled() {
     : [el('p', { className: 'muted', textContent: 'Nada instalado ainda.' })]));
 }
 
-/** Boneco cinza para quem ainda não escolheu skin. */
+/** Boneco roxo para quem ainda não escolheu skin. */
 function blankSkin() {
   const c = el('canvas', { width: 64, height: 64 }), g = c.getContext('2d');
-  g.fillStyle = '#8a8a90'; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#7a5cb8'; g.fillRect(0, 0, 64, 64);
   g.clearRect(32, 0, 32, 16); g.clearRect(0, 32, 64, 16); g.clearRect(0, 48, 16, 16); g.clearRect(48, 48, 16, 16);
-  g.fillStyle = '#111'; g.fillRect(9, 11, 2, 2); g.fillRect(13, 11, 2, 2);
+  g.fillStyle = '#f6f1ff'; g.fillRect(9, 11, 2, 2); g.fillRect(13, 11, 2, 2);
   return c;
 }
 function drawSkin() {
+  drawHero();
   const a = account();
   $('#skinHelp').textContent = !a ? 'Adicione uma conta para trocar a skin.' : a.type === 'msa'
     ? 'A skin é enviada para a sua conta Microsoft e vale em qualquer servidor.'
@@ -108,7 +154,7 @@ const shown = id => $('#' + id).classList.contains('on');
 let viewerScript;
 function loadViewer() {
   if (viewerScript) return;
-  viewerScript = el('script', { src: 'assets/skinview3d.bundle.js', onload: () => { drawSkin(); saveEnergy(); }, onerror: () => { $('#viewer').hidden = true; } });
+  viewerScript = el('script', { src: 'assets/skinview3d.bundle.js', onload: () => { drawSkin(); saveEnergy(); }, onerror: () => { $('#viewer').hidden = $('#heroSkin').hidden = true; } });
   document.head.append(viewerScript);
 }
 /** Para as animações que ninguém está vendo (janela em segundo plano ou jogo aberto). */
@@ -116,6 +162,7 @@ function saveEnergy() {
   const away = document.hidden || !document.hasFocus() || !!S?.running;
   document.body.classList.toggle('idle', away);
   if (viewer) viewer.renderPaused = away || !shown('skin');
+  if (hero) hero.renderPaused = away || !shown('play');
 }
 for (const ev of ['focus', 'blur', 'visibilitychange']) addEventListener(ev, saveEnergy);
 
@@ -151,7 +198,6 @@ $('#nav').onclick = e => {
 };
 $('#addMs').onclick = e => run(act('addMicrosoft'), e.currentTarget);
 $('#localForm').onsubmit = e => { e.preventDefault(); run(async () => { await act('addLocal', $('#localName').value.trim())(); $('#localName').value = ''; }); };
-$('#instance').onchange = e => run(act('useInstance', e.target.value));
 document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => $(`#nav [data-v=${b.dataset.go}]`).click(); });
 $('#playFolder').onclick = e => run(() => call('openFolder'), e.currentTarget);
 // Lembra o último servidor e deixa o Enter abrir o jogo.

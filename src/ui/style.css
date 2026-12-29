@@ -27,23 +27,26 @@ main{min-height:0;display:flex;flex-direction:column}
 .view{display:none;flex:1;min-height:0;overflow:auto;padding:28px 32px}.view.on{display:block}
 #play.on{display:flex;flex-direction:column;padding:0}
 h2{font-size:28px;letter-spacing:-.025em;margin-bottom:16px}h3{margin:30px 0 12px}.muted{color:var(--mu);margin-bottom:12px}
-.hero{flex:1;position:relative;display:grid;place-content:center;text-align:center;overflow:hidden;background:radial-gradient(60% 75% at 50% 45%,var(--glow),var(--bg) 75%)}
-.hero h1{font:400 clamp(64px,9vw,128px)/1.1 Dance,cursive;position:relative;padding:0 20px}
-.hero p{color:var(--mu);position:relative}
+.hero{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(60% 75% at 50% 45%,var(--glow),var(--bg) 75%)}
+.stagehero{flex:1;min-height:0;display:flex;justify-content:center;align-items:center;gap:24px;padding:16px 32px}
+#heroSkin{position:relative;background:none;border:0;cursor:grab;max-height:100%}
+.intro{position:relative;text-align:center;min-width:0}
+.hero h1{font:400 clamp(54px,6.4vw,104px)/1.1 Dance,cursive;white-space:nowrap;padding:0 12px}
+.hero p{color:var(--mu)}
 /* blocos isométricos, como na home do Atelas */
-.cube{--s:74px;position:absolute;width:var(--s);height:var(--s);transform-style:preserve-3d;transform:rotateX(-28deg) rotateY(42deg);image-rendering:pixelated}
+.cube{--s:74px;position:absolute;animation:float 9s ease-in-out infinite;width:var(--s);height:var(--s);transform-style:preserve-3d;transform:rotateX(-28deg) rotateY(42deg);image-rendering:pixelated}
 .cube i{position:absolute;inset:0;background:var(--side) center/cover}
 .cube i:nth-child(1){transform:translateZ(calc(var(--s)/2));filter:brightness(.75)}
 .cube i:nth-child(2){transform:rotateY(-90deg) translateZ(calc(var(--s)/2));filter:brightness(.5)}
 .cube i:nth-child(3){transform:rotateX(90deg) translateZ(calc(var(--s)/2));background-image:var(--top)}
 .terra{--side:url(assets/terra.png);--top:url(assets/terra-top.png)}.netherrack{--side:url(assets/netherrack.png);--top:url(assets/netherrack-top.png)}
 .endstone{--side:url(assets/endstone.png);--top:url(assets/endstone-top.png)}.stone{--side:url(assets/stone.png);--top:url(assets/stone-top.png)}
-.c1{left:9%;top:16%;--s:88px}.c2{right:10%;top:13%;}.c3{left:17%;bottom:13%;--s:56px}.c4{right:16%;bottom:15%;--s:96px}
+.c1{left:5%;top:9%;--s:66px}.c2{right:7%;top:8%;--s:54px}.c3{left:9%;bottom:118px;--s:40px;animation-delay:-3s!important}.c4{right:6%;bottom:122px;--s:64px;animation-delay:-5s!important}
 .dock{display:flex;gap:14px;align-items:flex-end;padding:18px 32px 22px;border-top:1px solid var(--line);background:var(--surf)}
 .dock label{flex:1;min-width:0}label{display:grid;gap:5px;color:var(--mu);font-size:13px}label>input,label>select{font-size:14px;color:var(--tx);width:100%}
 #go:hover{filter:brightness(.92)}
 #go{min-width:230px;background:var(--acc);color:var(--on-acc);border:0;border-radius:16px;font-size:22px;font-weight:800;padding:13px 60px}
-#bar{padding:0 32px 14px;background:var(--surf);color:var(--mu)}progress{width:100%;height:6px;accent-color:var(--sel)}
+#bar{padding:8px 32px 14px;background:var(--surf);border-top:1px solid var(--line);color:var(--mu)}progress{width:100%;height:6px;accent-color:var(--sel)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.grow{flex:1;min-width:180px}
 .check{display:flex;gap:8px;align-items:center}
 .list{display:grid;gap:8px}
@@ -77,7 +80,7 @@ h4{font-size:16px}.muted-text{color:var(--mu)}
 .media{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,560px);gap:20px;align-items:start}
 #postForm{position:sticky;top:0}#postForm input,#postForm textarea{width:100%}#feed{display:grid;gap:12px}
 .drop{display:grid;place-items:center;min-height:150px;background:var(--bg);border:2px dashed var(--line);border-radius:14px;color:var(--mu);font-weight:600;overflow:hidden}.drop:hover{border-color:var(--sel)}
-.who{display:flex;gap:10px;align-items:center}.who i{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--hi);font-style:normal;font-weight:800}.who small{display:block}
+.who{display:flex;gap:10px;align-items:center}.who>i{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--hi);font-style:normal;font-weight:800}.who small{display:block}
 .stage{display:grid;gap:10px;justify-items:center;align-content:start}
 .seg{display:flex;gap:4px;background:var(--hi);padding:4px;border-radius:99px;width:max-content}.seg button{background:none;border:0;border-radius:99px;padding:5px 14px;font-weight:600;color:var(--mu)}.seg button.on,.seg button:hover{background:var(--hover);color:var(--tx)}
 .settings{display:grid;gap:16px;max-width:640px}
@@ -91,7 +94,23 @@ textarea{font:inherit;color:inherit;background:var(--hi);border:1px solid transp
 #more,#morePosts{margin-top:12px}
 #newInstance{margin-bottom:18px}#newInstance .row{margin:0}
 #instanceList{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
-.inst.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}.inst .row{margin:0;gap:6px}.inst .who b{min-width:0;overflow-wrap:anywhere}.inst .who i{flex:none;border-radius:12px}
+.inst.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}.inst .row{margin:0;gap:6px}.inst .who b{min-width:0;overflow-wrap:anywhere}
 .tags{display:flex;gap:6px;flex-wrap:wrap}.tags span{background:var(--hi);border-radius:99px;padding:2px 10px;font-size:12px;color:var(--mu)}.tags .sel{background:var(--sel);color:var(--bg);font-weight:700}
 .btn.danger{color:#e5606a}
 .hero .tags,.quick{position:relative;justify-content:center;margin-top:12px}.hero .tags span{border:1px solid var(--line)}.quick{display:flex;gap:8px}
+@keyframes float{50%{translate:0 -10px}}
+.view.on{animation:enter .18s ease-out}@keyframes enter{from{opacity:0}}
+body.idle .cube{animation-play-state:paused}
+.picks{position:relative;display:flex;gap:10px;overflow-x:auto;scrollbar-width:thin;padding:6px 32px 16px;justify-content:safe center;flex:none}
+.pick{display:flex;gap:12px;align-items:center;flex:none;max-width:240px;text-align:left;padding:10px 16px 10px 12px;background:var(--surf);border:1px solid var(--line);border-radius:16px;transition:translate .15s,border-color .15s}
+.pick:hover{translate:0 -2px;border-color:var(--sel)}.pick.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}
+.pick>span:last-child{min-width:0}.pick b,.pick small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pick small{color:var(--mu)}
+.mini{flex:none;display:grid;place-items:center;width:38px;height:38px}
+.mini .cube{--s:24px;position:relative;display:block;animation:none}
+.inst .who small{display:block;color:var(--mu)}
+.face{width:28px;height:28px;flex:none;border-radius:6px;border:0;background:none;image-rendering:pixelated}
+.acc button:first-child{display:flex;gap:10px;align-items:center}.acc button:first-child>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.acc>.btn{background:none;border-radius:12px;padding:6px 10px}
+#go{box-shadow:0 5px 0 color-mix(in srgb,var(--acc) 55%,#000);transition:translate .08s,box-shadow .08s}
+#go:active{translate:0 4px;box-shadow:0 1px 0 color-mix(in srgb,var(--acc) 55%,#000)}
+.dock label{max-width:none}
