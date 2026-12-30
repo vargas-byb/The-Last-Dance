@@ -2,6 +2,9 @@
 const fs = require('fs'), path = require('path');
 const AdmZip = require('adm-zip');
 const mods = require('./mods');
+const cores = require('./cores');
+// HUD e animações. Se algum faltar no Modrinth, o jogo abre sem ele.
+const VISUAL = ['evergreenhud', 'smooth-gui', 'hotbar-momentum', 'drippy-loading-screen'];
 const ART = path.join(__dirname, '..', 'tela');
 const SERVER = 'substrate-chronicle.tun.ply.gg:25565';
 
@@ -24,7 +27,7 @@ function layout(boneco) {
     '466370']; // ícone de amigos: o FancyMenu o identifica pela posição numa tela 1000x1000
   return ['type = fancymenu_layout\n',
     block('layout-meta', { identifier: 'title_screen', is_enabled: true, render_custom_elements_behind_vanilla: false }),
-    block('menu_background', { instance_identifier: 'tld_fundo', background_type: 'image', image_path: asset('fundo.png') }),
+    block('menu_background', { instance_identifier: 'tld_fundo', background_type: 'image', image_path: asset('fundo.apng') }),
     el('image', 'tld_titulo', { source: asset('titulo.png'), ...at('mid-left', 24, -100, 170, 64) }),
     ...(boneco ? [el('player_entity_v2', 'tld_boneco', { copy_client_player: true, head_follows_mouse: true, body_follows_mouse: false, ...at('bottom-left', 0, -150, 60, 120), advanced_posx: sobHolofote })] : []),
     el('custom_button', 'tld_entrar', {
@@ -50,7 +53,7 @@ function semBotaoMods(gameDir) {
 
 /** Pacote de recursos com os botões do tema, valendo em todos os menus. */
 function pack(gameDir, theme, jar) {
-  const info = JSON.parse(new AdmZip(jar).readAsText('version.json'));
+  const zip = new AdmZip(jar), info = JSON.parse(zip.readAsText('version.json'));
   const format = info.pack_version.resource_major ?? info.pack_version.resource;
   const dir = path.join(gameDir, 'resourcepacks', 'TheLastDance');
   write(path.join(dir, 'pack.mcmeta'), JSON.stringify({ pack: { description: 'The Last Dance', pack_format: format, min_format: format, max_format: format } }));
@@ -61,6 +64,7 @@ function pack(gameDir, theme, jar) {
   }
   // Hotbar, inventário e baús no mesmo tema.
   for (const f of HUD) copy(path.join(ART, theme, 'gui', f), path.join(dir, 'assets/minecraft/textures/gui', f));
+  cores.apply(zip, theme, (f, data) => write(path.join(dir, f), data));
   const options = path.join(gameDir, 'options.txt');
   const lines = fs.existsSync(options) ? fs.readFileSync(options, 'utf8').split(/\r?\n/).filter(Boolean) : [`version:${info.world_version}`];
   const i = lines.findIndex(l => l.startsWith('resourcePacks:'));
@@ -92,8 +96,11 @@ async function prepare(gameDir, theme, mc, loader, have = {}) {
   let boneco = true;
   try { await mods.install(gameDir, 'fancy-entity-renderer', 'mod', mc, loader, have); }
   catch { boneco = false; }
+  for (const slug of VISUAL)
+    try { await mods.install(gameDir, slug, 'mod', mc, loader, have); }
+    catch (e) { console.warn(`Sem ${slug} para ${mc}: ${e.message}`); }
   const config = path.join(gameDir, 'config', 'fancymenu');
-  for (const f of ['fundo.png', 'titulo.png', 'entrar.png', 'entrar_hover.png']) copy(path.join(ART, theme, f), path.join(config, 'assets', 'tld', f));
+  for (const f of ['fundo.apng', 'titulo.png', 'entrar.png', 'entrar_hover.png']) copy(path.join(ART, theme, f), path.join(config, 'assets', 'tld', f));
   write(path.join(config, 'customization', 'thelastdance.txt'), layout(boneco));
   write(path.join(config, 'customizablemenus.txt'), 'type = customizablemenus\n\nnet.minecraft.client.gui.screens.TitleScreen {\n}\n');
   write(path.join(config, 'options.txt'), "##[customization]\n\nB:modpack_mode = 'true';\nB:show_customization_overlay = 'false';\n\n##[tutorial]\n\nB:show_welcome_screen = 'false';\n");

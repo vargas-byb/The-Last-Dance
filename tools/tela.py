@@ -15,7 +15,7 @@ rgb = lambda c, a=255: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) + (a,)
 layer = lambda: Image.new('RGBA', (W, H))
 SPOT = 1540  # onde o boneco dança
 
-def background(t):
+def background(t, frame=0):
     bg, horizon, lights, beam, *_ = T[t]
     img = Image.new('RGBA', (W, H), rgb(bg))
     d = ImageDraw.Draw(img)
@@ -24,6 +24,7 @@ def background(t):
         d.line([(0, y), (W, y)], fill=tuple(int(a + (b - a) * k) for a, b in zip(rgb(bg), rgb(horizon))))
     # pista em perspectiva
     rnd, top, floor = random.Random(7), 690, layer()
+    blink = random.Random(100 + frame)
     f = ImageDraw.Draw(floor)
     tex = Image.open(root / 'src/ui/assets/stone-top.png').convert('L').resize((16, 16), 0)
     def pt(col, row):
@@ -33,8 +34,10 @@ def background(t):
         for col in range(-12, 12):
             quad = [pt(col + .03, row + .04), pt(col + .97, row + .04), pt(col + .97, row + .96), pt(col + .03, row + .96)]
             lit = rnd.random() < .2
+            flash = blink.random() < .06
             shade = tex.getpixel((rnd.randrange(16), rnd.randrange(16))) / 255
             alpha = rnd.randint(120, 220) if lit else int(18 + 30 * shade)
+            if flash: lit, alpha = not lit, 190 if not lit else 30
             f.polygon(quad, fill=rgb(rnd.choice(lights[:3]) if lit else lights[3], alpha))
     fade = Image.linear_gradient('L').resize((W, 260)).point(lambda v: min(255, v * 2))
     mask = Image.new('L', (W, H), 255); mask.paste(0, (0, 0, W, top)); mask.paste(fade, (0, top))
@@ -55,6 +58,9 @@ def background(t):
             u, v = (gx + .5) * s / r, (gy + .5) * s / r
             if u * u + v * v > 1: continue
             k = max(0, 1 - math.hypot(u + .4, v + .45) / 1.6)
+            if u * u + v * v < .92:  # espelhos passando: a esfera gira
+                lon = math.asin(max(-1, min(1, u / math.sqrt(max(.01, 1 - v * v))))) + frame / 8 * math.pi / 3
+                k = max(0, min(1, k + .3 * math.cos(6 * lon)))
             g = int((60 + 195 * k + rnd.randint(-30, 30)) if t != 'light' else (30 + 190 * k + rnd.randint(-20, 20)))
             g = max(0, min(255, g))
             d.rectangle([SPOT + gx * s, 144 + gy * s, SPOT + gx * s + s - 2, 144 + gy * s + s - 2], fill=(g, g, min(255, g + (18 if t == 'lastdance' else 0)), 255))
@@ -63,7 +69,7 @@ def background(t):
         for y in range(H - 110, H):
             ImageDraw.Draw(shade).line([(0, y), (W, y)], fill=rgb('#141417', min(230, int((y - H + 110) * 3.2))))
         img.alpha_composite(shade)
-    img.convert('RGB').save(out / t / 'fundo.png', optimize=True)
+    return img.convert('RGB').resize((960, 540), Image.LANCZOS)
 
 def title(t):
     font = io.BytesIO(); f = TTFont(root / 'src/ui/assets/script.woff2'); f.flavor = None; f.save(font)
@@ -82,7 +88,9 @@ def button(path, fill, edge, w=200):
 
 for t, c in T.items():
     (out / t).mkdir(parents=True, exist_ok=True)
-    background(t); title(t)
+    frames = [background(t, n) for n in range(8)]
+    frames[0].save(out / t / 'fundo.apng', format='PNG', save_all=True, append_images=frames[1:], duration=180, loop=0, optimize=True)
+    title(t)
     *_, title_c, fill, edge, hover, main = c
     button(out / t / 'button.png', fill, edge)
     button(out / t / 'button_highlighted.png', hover, title_c if t != 'light' else '#98989f')
