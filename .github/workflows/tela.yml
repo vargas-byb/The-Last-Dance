@@ -1,13 +1,13 @@
 name: Fotografar a tela inicial
 on:
   push:
-    branches: [tela-inicial, hud, tema-rosa]
+    branches: [tela-inicial, hud, tema-rosa, temas-cores]
 permissions:
   contents: write
 jobs:
   print:
     runs-on: ubuntu-22.04
-    timeout-minutes: 45
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,7 +17,7 @@ jobs:
       - run: npm ci --omit=dev
       - run: sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libopenal1 x11-xserver-utils imagemagick xdotool
       - run: |
-          for t in lastdance dark light pink; do
+          for t in lastdance dark light pink blue yellow red; do
             LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1366x768x24" node test/tela.js $t
           done
       - run: |

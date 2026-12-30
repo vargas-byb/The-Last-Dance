@@ -4,6 +4,9 @@
 
 O Windows pode mostrar "O Windows protegeu o computador" porque o app não é assinado: **Mais informações → Executar assim mesmo**.
 
+## Novidades da 0.1.5
+- Temas novos no launcher e no jogo: Azul, Amarelo e Vermelho
+
 ## Novidades da 0.1.4
 - Tema Rosa no launcher e no jogo
 - Temas agrupados por tópico em Configurações; o tema "The Last Dance" agora se chama Roxo
