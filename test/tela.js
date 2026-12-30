@@ -14,7 +14,7 @@ const wait = s => new Promise(r => setTimeout(r, s * 1000));
   const ver = await json((await game.manifest()).versions.find(v => v.id === '26.4.1').url);
   await download(ver.downloads.server.url, path.join(srv, 'server.jar'), ver.downloads.server.sha1);
   fs.writeFileSync(path.join(srv, 'eula.txt'), 'eula=true');
-  fs.writeFileSync(path.join(srv, 'server.properties'), 'online-mode=false\nlevel-type=flat\nspawn-protection=0\ndifficulty=peaceful\n');
+  fs.writeFileSync(path.join(srv, 'server.properties'), 'online-mode=false\nwhite-list=false\nenforce-whitelist=false\nlevel-type=flat\nspawn-protection=0\ndifficulty=peaceful\n');
   const server = spawn('java', ['-Xmx1G', '-jar', 'server.jar', 'nogui'], { cwd: srv });
   let slog = ''; server.stdout.on('data', d => { slog += d; });
   const cmd = c => server.stdin.write(c + '\n');
@@ -35,6 +35,7 @@ const wait = s => new Promise(r => setTimeout(r, s * 1000));
   for (let i = 0; i < 60 && !slog.includes('Done ('); i++) await wait(2);
   child = await open('jogo', 'localhost:25565');
   await wait(130);
+  if (!slog.includes('TesteCI joined the game')) throw new Error('não entrou no mundo:\n' + slog.slice(-2000));
   for (const c of ['op TesteCI', 'give TesteCI diamond_sword', 'item replace entity TesteCI armor.head with diamond_helmet', 'item replace entity TesteCI armor.chest with iron_chestplate[damage=100]',
     'effect give TesteCI speed 999', 'execute at TesteCI run setblock ~ ~ ~1 crafting_table', 'execute as TesteCI at @s run tp @s ~ ~ ~ 0 50']) cmd(c);
   await wait(10); shot('hud');
