@@ -219,6 +219,11 @@ const handlers = {
     need(i.loader !== 'vanilla', 'Crie uma instância Fabric para usar os pacotes.');
     return mods.preset(gameDir(i.id), name, i.mc, i.loader, progress, i.projects ||= {}).finally(() => { save(); progress(null); });
   },
+  updateMods: async () => {
+    need(!running && !busy, 'Feche o jogo antes');
+    const i = need(inst(), 'Crie uma instância primeiro');
+    return mods.update(gameDir(i.id), i.mc, i.loader, progress, i.projects ||= {}).finally(() => { save(); progress(null); });
+  },
   installed: () => inst() ? mods.list(gameDir(inst().id)) : [],
   toggle: (type, file) => mods.toggle(gameDir(inst().id), type, file),
   remove: (type, file) => mods.remove(gameDir(inst().id), type, file),
@@ -242,6 +247,7 @@ const handlers = {
     }
     save();
   },
+  syncProfile: async () => { const a = need(acc(), 'Sem conta'); const { token } = await fresh(a); Object.assign(a, await auth.profile(token)); save(); },
   setCape: async id => { const a = need(acc(), 'Sem conta'); const { token } = await fresh(a); await auth.setCape(token, id); Object.assign(a, await auth.profile(token)); save(); },
 };
 

@@ -65,4 +65,4 @@ function inside(base, rel) {
   if (!p.startsWith(path.resolve(base) + path.sep)) throw new Error('Caminho inválido: ' + rel);
   return p;
 }
-module.exports = { req, json, download, pool, inside };
+module.exports = { req, json, download, pool, inside, sha1 };

@@ -1,6 +1,6 @@
 const fs = require('fs'), path = require('path');
 const AdmZip = require('adm-zip');
-const { json, download, pool, inside } = require('./net');
+const { json, download, pool, inside, sha1 } = require('./net');
 const API = 'https://api.modrinth.com/v2';
 const FOLDER = { mod: 'mods', resourcepack: 'resourcepacks', shader: 'shaderpacks' };
 const FABRIC = {
@@ -66,6 +66,36 @@ async function preset(gameDir, name, mc, loader, onProgress, have = {}) {
   return skipped;
 }
 
+/** Atualiza os mods ativados que vieram do Modrinth; os demais ficam como estão. */
+async function update(gameDir, mc, loader, onProgress, have = {}) {
+  const dir = path.join(gameDir, FOLDER.mod);
+  const files = list(gameDir).filter(m => m.type === 'mod' && m.on).map(m => m.file);
+  const result = { updated: 0, failed: [] };
+  if (!files.length) return result;
+  const hashes = await Promise.all(files.map(f => sha1(path.join(dir, f))));
+  const known = await json(`${API}/version_files`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hashes, algorithm: 'sha1' }) });
+  const mine = files.map((file, n) => ({ file, v: known[hashes[n]] })).filter(x => x.v);
+  for (const { file, v } of mine) have[v.project_id] = file;
+  let i = 0;
+  for (const { file, v } of mine) {
+    onProgress({ label: 'Atualizando mods', done: i++, total: mine.length });
+    try {
+      const next = await best(v.project_id, mc, loader, 'mod');
+      // Só troca por algo mais novo, para nunca voltar de um beta para uma versão antiga.
+      if (!next || next.id === v.id || Date.parse(next.date_published) <= Date.parse(v.date_published)) continue;
+      const f = next.files.find(x => x.primary) || next.files[0];
+      const name = path.basename(f.filename);
+      await download(f.url, inside(dir, name), f.hashes.sha1);
+      if (name !== file) fs.rmSync(path.join(dir, file));
+      have[v.project_id] = name;
+      result.updated++;
+      for (const d of next.dependencies || [])
+        if (d.dependency_type === 'required' && d.project_id) await install(gameDir, d.project_id, 'mod', mc, loader, have);
+    } catch { result.failed.push(file); }
+  }
+  return result;
+}
+
 function list(gameDir) {
   return Object.entries(FOLDER).flatMap(([type, folder]) => {
     const dir = path.join(gameDir, folder);
@@ -109,4 +139,4 @@ async function modpack(cacheDir, id, makeInstance, onProgress) {
     return project && x.path.startsWith('mods/') ? [[project, x.path.slice(5)]] : [];
   }));
 }
-module.exports = { search, install, preset, list, toggle, remove, modpack };
+module.exports = { search, install, preset, list, toggle, remove, modpack, update };

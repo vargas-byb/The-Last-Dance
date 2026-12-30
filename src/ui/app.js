@@ -1,6 +1,7 @@
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(Boolean)); return n; };
 const btn = (text, fn, cls = 'btn sm') => el('button', { type: 'button', className: cls, textContent: text, onclick: e => run(fn, e.currentTarget) });
+const synced = new Set();
 let formSaved, S, versions = [], viewer, logText = '';
 
 let timer;
@@ -176,6 +177,12 @@ async function drawInstalled() {
     : [el('p', { className: 'muted', textContent: 'Nada instalado ainda.' })]));
 }
 
+$('#updateMods').onclick = e => run(async () => {
+  const r = await call('updateMods');
+  await drawInstalled(); markInstalled();
+  toast((r.updated ? `Mods atualizados: ${r.updated}.` : 'Nenhum mod novo para atualizar.') + (r.failed.length ? ` Falharam: ${r.failed.join(', ')}` : ''));
+}, e.currentTarget);
+
 /** Marca na busca o que já está na instância selecionada. */
 function markInstalled() {
   const done = current()?.projects || {};
@@ -206,12 +213,15 @@ function drawSkin() {
   $('#cape').replaceChildren(el('option', { value: '', textContent: 'Sem capa' }), ...(a?.capes || []).map(c => el('option', { value: c.id, textContent: c.alias, selected: c.on })));
   // O visualizador 3D só é carregado quando a aba Skin é aberta.
   if (!shown('skin')) return;
+  if (a?.capes?.some(c => !c.url) && !synced.has(a.uuid)) { synced.add(a.uuid); run(act('syncProfile')); }
   if (!window.skinview3d) return loadViewer();
   try {
     viewer ||= new skinview3d.SkinViewer({ canvas: $('#viewer'), width: 320, height: 440 });
     viewer.animation ||= animation();
     const url = a?.localSkin || a?.skin;
     url ? viewer.loadSkin(url, { model: a.slim ? 'slim' : 'default' })?.catch?.(() => toast('Não consegui carregar a skin.')) : viewer.loadSkin(blankSkin(), { model: 'default' });
+    const cape = a?.capes?.find(c => c.on)?.url;
+    cape ? viewer.loadCape(cape)?.catch?.(() => toast('Não consegui carregar a capa.')) : viewer.resetCape();
   } catch { $('#viewer').hidden = true; }
 }
 
