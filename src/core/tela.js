@@ -8,6 +8,8 @@ const SERVER = 'substrate-chronicle.tun.ply.gg:25565';
 const write = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, data); };
 const copy = (from, to) => write(to, fs.readFileSync(from)); // readFileSync também lê de dentro do app.asar
 const block = (name, props) => `${name} {\n${Object.entries(props).map(([k, v]) => `  ${k} = ${v}`).join('\n')}\n}\n`;
+// 80% da largura da tela (onde o fundo desenha o globo), menos metade do boneco.
+const sobHolofote = '{"placeholder":"calc","values":{"decimal":"false","expression":"{\\"placeholder\\":\\"guiwidth\\"}*0.8-30"}}';
 const asset = f => `[source:local]/config/fancymenu/assets/tld/${f}`;
 const at = (anchor_point, x, y, width, height) => ({ anchor_point, x, y, width, height, sticky_anchor: false });
 
@@ -22,7 +24,7 @@ function layout(boneco) {
     block('layout-meta', { identifier: 'title_screen', is_enabled: true, render_custom_elements_behind_vanilla: false }),
     block('menu_background', { instance_identifier: 'tld_fundo', background_type: 'image', image_path: asset('fundo.png') }),
     el('image', 'tld_titulo', { source: asset('titulo.png'), ...at('mid-left', 24, -100, 170, 64) }),
-    ...(boneco ? [el('player_entity_v2', 'tld_boneco', { copy_client_player: true, head_follows_mouse: true, body_follows_mouse: false, ...at('bottom-right', -120, -150, 60, 120) })] : []),
+    ...(boneco ? [el('player_entity_v2', 'tld_boneco', { copy_client_player: true, head_follows_mouse: true, body_follows_mouse: false, ...at('bottom-left', 0, -150, 60, 120), advanced_posx: sobHolofote })] : []),
     el('custom_button', 'tld_entrar', {
       label: 'Entrar no servidor', ...at('mid-left', 24, -22, 170, 26),
       backgroundnormal: asset('entrar.png'), backgroundhovered: asset('entrar_hover.png'), nine_slice_custom_background: true,
@@ -34,6 +36,14 @@ function layout(boneco) {
     vanilla('mc_titlescreen_quit_button', at('mid-left', 111, 10, 83, 20)),
     ...hidden.map(id => vanilla(id, { is_hidden: true })),
   ].join('\n');
+}
+
+/** Botão do Mod Menu na tela de título: desloca o ícone de amigos e sobra no meio da tela. */
+function semBotaoMods(gameDir) {
+  const file = path.join(gameDir, 'config', 'modmenu.json');
+  let cfg = {};
+  try { cfg = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+  write(file, JSON.stringify({ ...cfg, modify_title_screen: false }, null, 2));
 }
 
 /** Pacote de recursos com os botões do tema, valendo em todos os menus. */
@@ -56,7 +66,15 @@ function pack(gameDir, theme, jar) {
   lines[i >= 0 ? i : lines.length] = 'resourcePacks:' + JSON.stringify(list);
   // Pula a pergunta de acessibilidade da primeira abertura, que viria antes da tela do servidor.
   if (!lines.some(l => l.startsWith('onboardAccessibility:'))) lines.push('onboardAccessibility:false');
+  // Português uma vez só: depois disso vale o idioma que o jogador escolher.
+  const marca = path.join(gameDir, 'config', 'thelastdance-idioma');
+  if (!fs.existsSync(marca)) {
+    const l = lines.findIndex(x => x.startsWith('lang:'));
+    lines[l >= 0 ? l : lines.length] = 'lang:pt_br';
+    write(marca, 'pt_br');
+  }
   write(options, lines.join('\n') + '\n');
+  semBotaoMods(gameDir);
 }
 
 /** Instala o FancyMenu e grava a tela. Sem o mod não abre o jogo, para o menu normal não aparecer. */

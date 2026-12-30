@@ -1,7 +1,7 @@
 name: Fotografar a tela inicial
 on:
   push:
-    branches: [tela-inicial]
+    branches: [tela-inicial, fix/tela-inicial]
 permissions:
   contents: write
 jobs:
@@ -16,7 +16,7 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libopenal1 x11-xserver-utils imagemagick
       - run: |
           for t in lastdance dark light; do
-            LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" node test/tela.js $t
+            LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1366x768x24" node test/tela.js $t
           done
       - run: |
           cd prints && git init -q && git checkout -q -b tela-print && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm prints

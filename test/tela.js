@@ -1,12 +1,13 @@
 // Abre o jogo com a tela do servidor e fotografa (GitHub Actions, com xvfb): node test/tela.js <tema>
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
-const game = require('../src/core/game'), auth = require('../src/core/auth'), tela = require('../src/core/tela');
+const game = require('../src/core/game'), auth = require('../src/core/auth'), tela = require('../src/core/tela'), mods = require('../src/core/mods');
 
 (async () => {
   const theme = process.argv[2] || 'lastdance';
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'tld-')), gameDir = path.join(base, 'instance');
   await tela.prepare(gameDir, theme, '26.4.1', 'fabric');
-  const child = await game.launch({ root: path.join(base, 'mc'), gameDir, mc: '26.4.1', loader: 'fabric', ram: 2048, width: 1280, height: 720,
+  await mods.install(gameDir, 'modmenu', 'mod', '26.4.1', 'fabric'); // o caso de quem tem mais mods
+  const child = await game.launch({ root: path.join(base, 'mc'), gameDir, mc: '26.4.1', loader: 'fabric', ram: 2048, width: 1366, height: 768,
     account: auth.offline('TesteCI'), beforeSpawn: jar => tela.pack(gameDir, theme, jar) });
   let log = '';
   child.stdout.on('data', d => { log += d; });
