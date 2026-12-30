@@ -4,6 +4,11 @@
 
 O Windows pode mostrar "O Windows protegeu o computador" porque o app não é assinado: **Mais informações → Executar assim mesmo**.
 
+## Novidades da 0.1.3
+- HUD com FPS, coordenadas, direção, ping, CPS, teclas, armadura e efeitos; Shift direito move e desliga cada item
+- HUD, bancada, fornalha, criativo, tooltips, botões e menus nas cores do tema do launcher (roxo, preto ou branco)
+- Animações ao abrir telas, seleção da hotbar deslizando e fundo animado na tela inicial
+
 ## Novidades da 0.1.2
 - Hotbar, inventário e baús nas cores do tema escolhido no launcher
 
