@@ -5,6 +5,8 @@ const mods = require('./mods');
 const ART = path.join(__dirname, '..', 'tela');
 const SERVER = 'substrate-chronicle.tun.ply.gg:25565';
 
+const HUD = [...['hotbar', 'hotbar_selection', 'hotbar_offhand_left', 'hotbar_offhand_right'].map(n => `sprites/hud/${n}.png`),
+  'container/inventory.png', 'container/generic_54.png'];
 const write = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, data); };
 const copy = (from, to) => write(to, fs.readFileSync(from)); // readFileSync também lê de dentro do app.asar
 const block = (name, props) => `${name} {\n${Object.entries(props).map(([k, v]) => `  ${k} = ${v}`).join('\n')}\n}\n`;
@@ -57,6 +59,8 @@ function pack(gameDir, theme, jar) {
     copy(path.join(ART, theme, name + '.png'), to);
     write(to + '.mcmeta', JSON.stringify({ gui: { scaling: { type: 'nine_slice', width: 200, height: 20, border: 3 } } }));
   }
+  // Hotbar, inventário e baús no mesmo tema.
+  for (const f of HUD) copy(path.join(ART, theme, 'gui', f), path.join(dir, 'assets/minecraft/textures/gui', f));
   const options = path.join(gameDir, 'options.txt');
   const lines = fs.existsSync(options) ? fs.readFileSync(options, 'utf8').split(/\r?\n/).filter(Boolean) : [`version:${info.world_version}`];
   const i = lines.findIndex(l => l.startsWith('resourcePacks:'));
@@ -94,4 +98,4 @@ async function prepare(gameDir, theme, mc, loader, have = {}) {
   write(path.join(config, 'customizablemenus.txt'), 'type = customizablemenus\n\nnet.minecraft.client.gui.screens.TitleScreen {\n}\n');
   write(path.join(config, 'options.txt'), "##[customization]\n\nB:modpack_mode = 'true';\nB:show_customization_overlay = 'false';\n\n##[tutorial]\n\nB:show_welcome_screen = 'false';\n");
 }
-module.exports = { prepare, pack, layout };
+module.exports = { prepare, pack, layout, HUD };
