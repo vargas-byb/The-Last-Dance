@@ -3,6 +3,7 @@ const fs = require('fs'), path = require('path');
 const AdmZip = require('adm-zip');
 const mods = require('./mods');
 const cores = require('./cores');
+const hud = require('./hud');
 // HUD e animações. Se algum faltar no Modrinth, o jogo abre sem ele.
 const VISUAL = ['evergreenhud', 'smooth-gui', 'hotbar-momentum', 'drippy-loading-screen'];
 const ART = path.join(__dirname, '..', 'tela');
@@ -83,6 +84,7 @@ function pack(gameDir, theme, jar) {
   }
   write(options, lines.join('\n') + '\n');
   semBotaoMods(gameDir);
+  hud.configure(gameDir, theme);
 }
 
 /** Instala o FancyMenu e grava a tela. Sem o mod não abre o jogo, para o menu normal não aparecer. */
