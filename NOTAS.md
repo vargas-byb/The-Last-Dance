@@ -7,3 +7,56 @@ O Windows pode mostrar "O Windows protegeu o computador" porque o app não é as
 ## Novidades da 0.0.9
 - Botão Atualizar mods: atualiza de uma vez os mods ativados que vieram do Modrinth
 - Corrigido: a capa da conta Microsoft não aparecia no boneco 3D
+
+## Novidades da 0.0.8
+- O jogo abre mais rápido: usa o que já está salvo e confere os arquivos em paralelo
+- Java 21 ou mais novo reaproveita as classes já carregadas a partir da segunda abertura
+- O botão Jogar mostra o andamento, com luzes aceleradas e comemoração
+- Personagem sobre a pista, título menor e atalho de nova instância
+- Corrigido: modpacks com versões diferentes do loader dividiam o mesmo perfil
+- Corrigido: apagar uma instância trocava a selecionada, e dava para apagar durante a abertura do jogo
+- Corrigido: instalar mods podia deixar duas versões da mesma dependência
+- Corrigido: modpack que falhava deixava uma instância pela metade
+- Corrigido: texturas e shaders com dependências falhavam em instâncias Vanilla
+- Corrigido: a busca de mods não atualizava ao trocar de instância e "Carregar mais" podia pular resultados
+- Conta Microsoft abre o jogo mesmo sem internet, e o launcher espera quando o Modrinth limita os pedidos
+
+## Novidades da 0.0.7
+- Tela Jogar nova: pista de dança com globo de espelhos, seu personagem dançando e as instâncias em cartões
+- Mods em grade, mostrando o que já está instalado
+- Cada instância ganhou um bloco e mostra quando foi jogada
+- Cabeça da skin ao lado de cada conta
+- Remover uma conta agora pede confirmação
+- A barra de progresso aparece em todas as abas
+
+## Novidades da 0.0.6
+- Corrigida a troca de tema
+- Visual novo nas abas Instâncias, Mídias, Skin e Configurações
+- Jogar mostra a instância escolhida, tem atalhos e lembra o último servidor
+- Animações da skin, atalhos de memória, copiar e limpar o Console
+
+## Novidades da 0.0.5
+- Corrigida a verificação de atualizações (quem usa versão anterior precisa baixar esta manualmente)
+- O jogo abre mais rápido e a janela não trava ao conferir arquivos
+- Launcher mais leve: blocos da tela inicial parados e feed sem recarregar a cada clique
+- Corrigidos downloads repetidos, mod de skin duplicado e risco de perder as contas numa queda
+
+## Novidades da 0.0.4
+- Aba Mídias: publique fotos com título e descrição, curta, comente e amplie
+
+## Novidades da 0.0.3
+- Forge e NeoForge (instalados sozinhos na primeira vez), inclusive modpacks
+- Catálogo de mods com categorias, ordenação e "Carregar mais"
+- Skins Steve e Alex
+- Launcher mais leve
+
+## Novidades da 0.0.2
+- Temas The Last Dance, Preto e Branco em Configurações
+- Verificação de atualizações
+- Menu com ícones e visual refinado
+
+## Nesta beta
+Contas Microsoft e locais · Vanilla, Fabric, Quilt, Forge e NeoForge · Java oficial automático · mods, modpacks, shaders e texturas do Modrinth · pacote de FPS · troca de skin e capa · entrada direta em servidor
+
+## Ainda não
+Forge anterior à 1.6, HUD próprio (keystrokes, CPS) e atualização automática.
