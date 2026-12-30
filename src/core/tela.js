@@ -11,17 +11,18 @@ const block = (name, props) => `${name} {\n${Object.entries(props).map(([k, v]) 
 const asset = f => `[source:local]/config/fancymenu/assets/tld/${f}`;
 const at = (anchor_point, x, y, width, height) => ({ anchor_point, x, y, width, height, sticky_anchor: false });
 
-function layout() {
+function layout(boneco) {
   const el = (type, id, props) => block('element', { element_type: type, instance_identifier: id, ...props });
   const vanilla = (id, props) => block('vanilla_button', { element_type: 'vanilla_button', instance_identifier: id, ...props });
   const hidden = ['mc_titlescreen_singleplayer_button', 'mc_titlescreen_multiplayer_button', 'mc_titlescreen_realms_button',
     'mc_titlescreen_language_button', 'mc_titlescreen_accessibility_button',
-    'minecraft_logo_widget', 'minecraft_splash_widget', 'minecraft_realms_notification_icons_widget'];
+    'minecraft_logo_widget', 'minecraft_splash_widget', 'minecraft_realms_notification_icons_widget',
+    '466370']; // ícone de amigos: o FancyMenu o identifica pela posição numa tela 1000x1000
   return ['type = fancymenu_layout\n',
     block('layout-meta', { identifier: 'title_screen', is_enabled: true, render_custom_elements_behind_vanilla: false }),
     block('menu_background', { instance_identifier: 'tld_fundo', background_type: 'image', image_path: asset('fundo.png') }),
     el('image', 'tld_titulo', { source: asset('titulo.png'), ...at('mid-left', 24, -100, 170, 64) }),
-    el('player_entity_v2', 'tld_boneco', { copy_client_player: true, head_follows_mouse: true, body_follows_mouse: false, ...at('bottom-right', -130, -190, 80, 160) }),
+    ...(boneco ? [el('player_entity_v2', 'tld_boneco', { copy_client_player: true, head_follows_mouse: true, body_follows_mouse: false, ...at('bottom-right', -130, -190, 80, 160) })] : []),
     el('custom_button', 'tld_entrar', {
       label: 'Entrar no servidor', ...at('mid-left', 24, -22, 170, 26),
       backgroundnormal: asset('entrar.png'), backgroundhovered: asset('entrar_hover.png'), nine_slice_custom_background: true,
@@ -65,9 +66,13 @@ async function prepare(gameDir, theme, mc, loader, have = {}) {
     try { await mods.install(gameDir, 'fancymenu', 'mod', mc.split('.').slice(0, 2).join('.'), loader, have); }
     catch { throw new Error('Não consegui instalar a tela do servidor (FancyMenu): ' + e.message); }
   }
+  // O boneco precisa do mod FER; sem ele a tela fica sem boneco, em vez de um quadrado vermelho.
+  let boneco = true;
+  try { await mods.install(gameDir, 'fancy-entity-renderer', 'mod', mc, loader, have); }
+  catch { boneco = false; }
   const config = path.join(gameDir, 'config', 'fancymenu');
   for (const f of ['fundo.png', 'titulo.png', 'entrar.png', 'entrar_hover.png']) copy(path.join(ART, theme, f), path.join(config, 'assets', 'tld', f));
-  write(path.join(config, 'customization', 'thelastdance.txt'), layout());
+  write(path.join(config, 'customization', 'thelastdance.txt'), layout(boneco));
   write(path.join(config, 'customizablemenus.txt'), 'type = customizablemenus\n\nnet.minecraft.client.gui.screens.TitleScreen {\n}\n');
   write(path.join(config, 'options.txt'), "##[customization]\n\nB:modpack_mode = 'true';\nB:show_customization_overlay = 'false';\n\n##[tutorial]\n\nB:show_welcome_screen = 'false';\n");
 }
