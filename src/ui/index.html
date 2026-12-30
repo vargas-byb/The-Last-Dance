@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.modrinth.com https://textures.minecraft.net; connect-src 'self' data: https://textures.minecraft.net; style-src 'self' 'unsafe-inline'">
 <title>The Last Dance</title>
 <link rel="stylesheet" href="style.css">
+<script src="../temas.js"></script>
 <script src="theme.js"></script>
 </head>
 <body>
@@ -121,12 +122,8 @@
     <h2>Configurações</h2>
     <div class="settings">
     <div class="card">
-    <fieldset id="themes">
-      <legend>Tema</legend>
-      <label class="theme"><input type="radio" name="theme" value="lastdance"><span class="swatch" data-theme="lastdance"><i></i><i></i><i></i></span><b>The Last Dance</b><small>O tema da casa</small></label>
-      <label class="theme"><input type="radio" name="theme" value="dark"><span class="swatch" data-theme="dark"><i></i><i></i><i></i></span><b>Preto</b><small>Monocromático</small></label>
-      <label class="theme"><input type="radio" name="theme" value="light"><span class="swatch" data-theme="light"><i></i><i></i><i></i></span><b>Branco</b><small>Claro, para o dia</small></label>
-    </fieldset>
+    <h4>Temas</h4>
+    <div id="themes"></div>
     </div>
     <div class="card">
     <h4>Atualizações</h4>

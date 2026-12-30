@@ -1,8 +1,5 @@
-/* Três temas: todas as cores saem destas variáveis. */
+/* Todas as cores saem das variáveis de cada tema (src/temas.js). */
 @font-face{font-family:Dance;src:url(assets/script.woff2)}
-:root,[data-theme=lastdance]{color-scheme:dark;--bg:#100a1c;--side:#0b0713;--surf:#1a1129;--hi:#271a3d;--hover:#34244f;--line:#35264e;--tx:#f6f1ff;--mu:#a99bc4;--acc:#e9e3a6;--on-acc:#1a1129;--sel:#b98cff;--glow:#4a2476}
-[data-theme=dark]{color-scheme:dark;--bg:#000;--side:#000;--surf:#101010;--hi:#1d1d20;--hover:#2d2d31;--line:#2a2a2e;--tx:#f5f5f7;--mu:#98989f;--acc:#fff;--on-acc:#000;--sel:#fff;--glow:#26262b}
-[data-theme=light]{color-scheme:light;--bg:#fff;--side:#f3f3f5;--surf:#f7f7f9;--hi:#e9e9ed;--hover:#dcdce2;--line:#dedee4;--tx:#141417;--mu:#5d5d66;--acc:#141417;--on-acc:#fff;--sel:#141417;--glow:#e4e4ea}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 body{height:100vh;display:grid;grid-template-columns:236px minmax(0,1fr);background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
@@ -46,8 +43,7 @@ h2{font-size:28px;letter-spacing:-.025em;margin-bottom:16px}h3{margin:30px 0 12p
 .floor i{background:color-mix(in srgb,var(--surf) 80%,var(--sel));border-radius:3px;opacity:.55}
 .floor .lit{animation:beat 2.4s steps(1) infinite}
 [data-v=instances],#instances,#picks,label:has(#server){display:none!important}
-.l0{--c:var(--sel)}.l1{--c:var(--acc)}.l2{--c:#ff7ac8}
-[data-theme=dark] .l2,[data-theme=light] .l2{--c:var(--mu)}
+.l0{--c:var(--sel)}.l1{--c:var(--acc)}.l2{--c:var(--l2)}
 @keyframes beat{0%,45%{background:var(--c);opacity:.9}}
 #heroSkin{position:absolute;left:50%;bottom:2%;translate:-50% 0;height:min(72cqh,500px)!important;width:auto!important;background:none;border:0;border-radius:0;cursor:grab}
 .cube{--s:24px;position:relative;width:var(--s);height:var(--s);transform-style:preserve-3d;transform:rotateX(-28deg) rotateY(42deg);image-rendering:pixelated}
@@ -73,8 +69,8 @@ pre{background:var(--surf);border-radius:14px;padding:14px;font:12px/1.5 ui-mono
 .check>input{width:auto}
 .skinbox>.card{min-width:240px}
 
-#themes{border:0;display:flex;gap:12px;flex-wrap:wrap}#themes legend{font-weight:700;margin-bottom:10px;font-size:16px}
-.theme{position:relative;width:172px;gap:2px;padding:8px 8px 10px;border:1px solid var(--line);border-radius:16px;cursor:pointer}
+#themes{display:grid;gap:14px}#themes fieldset{border:0;display:flex;gap:12px;flex-wrap:wrap}#themes legend{font-weight:600;margin-bottom:8px;color:var(--mu)}
+.theme{position:relative;width:138px;gap:2px;padding:8px 8px 10px;border:1px solid var(--line);border-radius:16px;cursor:pointer}
 .theme b{color:var(--tx);font-size:14px;margin-top:6px}
 .theme input{position:absolute;opacity:0}
 .theme:has(:checked){border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}.theme:has(:focus-visible){outline:2px solid var(--sel);outline-offset:2px}

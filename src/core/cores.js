@@ -1,12 +1,7 @@
 // Bancada, fornalha, criativo, tooltips e fundos de menu nas cores do tema, repintados a partir do jar do jogador.
 const png = require('./png');
+const { TEMAS, PADRAO } = require('../temas');
 const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-// painel, borda, slot, luz, sombra, faixa dos títulos (o texto do jogo é cinza escuro)
-const T = {
-  lastdance: ['#1a1129', '#e9e3a6', '#2e2147', '#5b4488', '#0b0713', '#cdbdf0'],
-  dark: ['#101010', '#8a8a92', '#232327', '#4a4a52', '#000000', '#c8c8ce'],
-  light: ['#ececf0', '#141417', '#c9c9d1', '#ffffff', '#8a8a94', '#ececf0'],
-};
 const PANEL = 0xc6, GREY = { 0x00: 1, 0x8b: 2, 0xff: 3, 0x37: 4, 0x55: 4, [PANEL]: 0 };
 const GUI = 'assets/minecraft/textures/gui/';
 
@@ -32,7 +27,7 @@ const solid = (color, alpha) => {
 
 /** zip: jar do jogo aberto. write(caminho, dados) grava dentro do pacote. */
 function apply(zip, theme, write) {
-  const c = T[theme] || T.lastdance;
+  const t = TEMAS[theme] || TEMAS[PADRAO], c = t.janela;
   for (const e of zip.getEntries()) {
     const name = e.entryName;
     if (!name.startsWith(GUI) || !name.endsWith('.png')) continue;
@@ -47,7 +42,7 @@ function apply(zip, theme, write) {
     } catch {} // textura num formato diferente fica como no jogo
   }
   for (const [f, alpha] of [['menu_background', 150], ['inworld_menu_background', 165], ['menu_list_background', 110], ['inworld_menu_list_background', 110]])
-    write(`${GUI}${f}.png`, png.write(solid(c[4] === '#8a8a94' ? '#141417' : c[0], alpha)));
+    write(`${GUI}${f}.png`, png.write(solid(t.menu, alpha)));
   const tip = (name, color, border) => {
     const px = Buffer.alloc(100 * 100 * 4);
     for (let y = 0; y < 100; y++) for (let x = 0; x < 100; x++) {
@@ -58,7 +53,7 @@ function apply(zip, theme, write) {
     write(`${GUI}sprites/tooltip/${name}.png.mcmeta`, Buffer.from(JSON.stringify({ gui: { scaling: { type: 'nine_slice', width: 100, height: 100, border: 10 } } })));
   };
   // Tooltip escuro em todos os temas, porque o texto do jogo é claro.
-  tip('background', theme === 'light' ? '#141417' : c[0]);
-  tip('frame', theme === 'light' ? '#c9c9d1' : c[1], true);
+  tip('background', t.dica[0]);
+  tip('frame', t.dica[1], true);
 }
 module.exports = { apply };

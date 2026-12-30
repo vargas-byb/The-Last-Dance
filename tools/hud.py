@@ -1,19 +1,17 @@
 """Gera hotbar, inventário e baú de cada tema: python3 tools/hud.py (precisa de pillow)."""
-import pathlib
+import pathlib, json, subprocess, sys
 from PIL import Image, ImageDraw
 
 out = pathlib.Path(__file__).resolve().parent.parent / 'src/tela'
-T = {  # painel, borda, slot, borda do slot, destaque, faixa dos títulos (o texto do jogo é cinza escuro)
-    'lastdance': ('#1a1129', '#e9e3a6', '#2e2147', '#5b4488', '#e9e3a6', '#cdbdf0'),
-    'dark': ('#101010', '#8a8a92', '#232327', '#4a4a52', '#ffffff', '#c8c8ce'),
-    'light': ('#ececf0', '#141417', '#c9c9d1', '#8a8a94', '#141417', '#ececf0'),
-}
+TEMAS = json.loads(subprocess.check_output(['node', '-p', 'JSON.stringify(require(process.argv[1]).TEMAS)', str(out.parent / 'temas.js')]))
 
 def canvas(w, h):
     img = Image.new('RGBA', (w, h))
     return img, ImageDraw.Draw(img)
 
-for t, (panel, edge, slot, line, main, label) in T.items():
+for t in sys.argv[1:] or TEMAS:
+    panel, edge, slot, _, _, label = TEMAS[t]['janela']
+    line, main = TEMAS[t]['slots']['linha'], TEMAS[t]['slots']['destaque']
     def box(d, x, y, w=18, h=18, fill=slot, border=line):
         d.rectangle([x, y, x + w - 1, y + h - 1], fill=fill, outline=border)
 

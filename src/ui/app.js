@@ -144,18 +144,26 @@ function drawHero() {
   } catch { $('#heroSkin').hidden = true; }
 }
 
+// Um grupo por tópico de temas.js.
+$('#themes').append(...TOPICOS.map(t => el('fieldset', {}, el('legend', { textContent: t.nome }), ...t.temas.map(x => {
+  const swatch = el('span', { className: 'swatch' }, el('i'), el('i'), el('i'));
+  swatch.dataset.theme = x.id;
+  return el('label', { className: 'theme' }, el('input', { type: 'radio', name: 'theme', value: x.id }), swatch, el('b', { textContent: x.nome }), el('small', { textContent: x.desc }));
+}))));
+
 /** Globo de espelhos em pixels, como o do logo. Gira deslocando o brilho entre as pastilhas. */
 let spin = 0;
 function drawBall() {
   const g = $('#ball').getContext('2d');
   g.clearRect(0, 0, 24, 24);
+  const ball = getComputedStyle(document.documentElement).getPropertyValue('--ball');
   for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) {
     const dx = (x - 11.5) / 12, dy = (y - 11.5) / 12, d = dx * dx + dy * dy;
     if (d > 1) continue;
     const u = Math.floor((Math.asin(dx / Math.sqrt(1 - dy * dy || 1)) * 5) + spin);
     const spark = ((u * 7 + y * 13) % 11 + 11) % 11 === 0;
     const light = spark ? 96 : 24 + 38 * Math.sqrt(1 - d) - dx * 12 - dy * 12 + (((u + y) % 2) ? 7 : 0);
-    g.fillStyle = `hsl(262 ${spark ? 60 : 14}% ${light}%)`;
+    g.fillStyle = `hsl(${ball} ${spark ? 60 : 14}% ${light}%)`;
     g.fillRect(x, y, .9, .9);
   }
 }
@@ -353,7 +361,7 @@ document.querySelectorAll('[data-skin]').forEach(b => { b.onclick = () => run(ac
 $('#upload').onclick = e => run(act('setSkin', $('#slim').checked), e.currentTarget);
 $('#resetSkin').onclick = e => run(act('resetSkin'), e.currentTarget);
 $('#cape').onchange = e => run(act('setCape', e.target.value));
-$('#themes').onchange = e => { setTheme(e.target.value); run(act('theme', e.target.value)); };
+$('#themes').onchange = e => { setTheme(e.target.value); drawBall(); run(act('theme', e.target.value)); };
 $('#ramPresets').onclick = e => {
   const f = $('#settingsForm').elements;
   if (!e.target.dataset.mb) return;

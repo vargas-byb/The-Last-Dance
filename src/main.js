@@ -3,7 +3,8 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const game = require('./core/game'), auth = require('./core/auth'), mods = require('./core/mods'), update = require('./core/update'), forge = require('./core/forge'), social = require('./core/social');
 const tela = require('./core/tela');
 
-const BACKGROUNDS = { lastdance: '#100a1c', dark: '#000000', light: '#ffffff' };
+const { TEMAS, PADRAO } = require('./temas');
+const BACKGROUNDS = Object.fromEntries(Object.values(TEMAS).map(t => [t.id, t.ui.bg]));
 // O launcher existe só para o servidor: uma instância fixa.
 const SERVER_INSTANCE = { id: 'servidor', name: 'The Last Dance', mc: '26.4.1', loader: 'fabric' };
 let win, running = null, busy = false, updateUrl = null;
@@ -11,7 +12,7 @@ const data = () => app.getPath('userData');
 const root = () => path.join(data(), 'minecraft');
 const gameDir = id => path.join(data(), 'instances', id);
 const stateFile = () => path.join(data(), 'launcher.json');
-let state = { accounts: [], account: null, instances: [], instance: null, settings: { ram: 4096, width: 1280, height: 720, java: '', hide: false, theme: 'lastdance' }, skins: {} };
+let state = { accounts: [], account: null, instances: [], instance: null, settings: { ram: 4096, width: 1280, height: 720, java: '', hide: false, theme: PADRAO }, skins: {} };
 
 const seal = s => safeStorage.isEncryptionAvailable() ? 'enc:' + safeStorage.encryptString(s).toString('base64') : s;
 const open = s => s?.startsWith('enc:') ? safeStorage.decryptString(Buffer.from(s.slice(4), 'base64')) : s;
@@ -222,7 +223,7 @@ app.whenReady().then(() => {
   if (!app.requestSingleInstanceLock()) return app.quit();
   app.on('second-instance', () => { if (win) { win.restore(); win.focus(); } });
   try { state = { ...state, ...JSON.parse(fs.readFileSync(stateFile())) }; } catch {}
-  if (!Object.hasOwn(BACKGROUNDS, state.settings.theme)) state.settings.theme = 'lastdance';
+  if (!Object.hasOwn(BACKGROUNDS, state.settings.theme)) state.settings.theme = PADRAO;
   // As instâncias antigas continuam no disco e ficam guardadas, só não aparecem.
   const mine = state.instances.find(x => x.id === SERVER_INSTANCE.id);
   const old = state.instances.filter(x => x !== mine);

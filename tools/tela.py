@@ -1,22 +1,20 @@
 """Gera as imagens da tela inicial: python3 tools/tela.py (precisa de pillow, fonttools, brotli)."""
-import io, math, random, pathlib
+import io, math, random, pathlib, json, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from fontTools.ttLib import TTFont
 
 root = pathlib.Path(__file__).resolve().parent.parent
 out = root / 'src/tela'
 W, H = 1920, 1080
-T = {  # fundo, horizonte, luzes do piso, luz principal, título, botão, borda, hover, destaque
-    'lastdance': ('#0b0713', '#2b1552', ['#b98cff', '#ff7ac8', '#e9e3a6', '#4a2476'], '#b98cff', '#e9e3a6', '#1a1129', '#4a3870', '#34244f', '#5b3596'),
-    'dark': ('#000000', '#1c1c20', ['#ffffff', '#98989f', '#55555c', '#2a2a2e'], '#ffffff', '#ffffff', '#101010', '#3a3a3f', '#2d2d31', '#3a3a3f'),
-    'light': ('#ffffff', '#dcdce2', ['#141417', '#5d5d66', '#b9b9c2', '#e9e9ed'], '#ffffff', '#141417', '#141417', '#55555c', '#3a3a3f', '#141417'),
-}
+TEMAS = json.loads(subprocess.check_output(['node', '-p', 'JSON.stringify(require(process.argv[1]).TEMAS)', str(root / 'src/temas.js')]))
+T = {k: v['cena'] for k, v in TEMAS.items()}
 rgb = lambda c, a=255: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) + (a,)
 layer = lambda: Image.new('RGBA', (W, H))
 SPOT = 1540  # onde o boneco dança
 
 def background(t, frame=0):
     bg, horizon, lights, beam, *_ = T[t]
+    claro, tint = TEMAS[t].get('claro', False), TEMAS[t]['globo']
     img = Image.new('RGBA', (W, H), rgb(bg))
     d = ImageDraw.Draw(img)
     for y in range(H):  # céu escurece/clareia até o horizonte
@@ -61,10 +59,10 @@ def background(t, frame=0):
             if u * u + v * v < .92:  # espelhos passando: a esfera gira
                 lon = math.asin(max(-1, min(1, u / math.sqrt(max(.01, 1 - v * v))))) + frame / 8 * math.pi / 3
                 k = max(0, min(1, k + .3 * math.cos(6 * lon)))
-            g = int((60 + 195 * k + rnd.randint(-30, 30)) if t != 'light' else (30 + 190 * k + rnd.randint(-20, 20)))
+            g = int((60 + 195 * k + rnd.randint(-30, 30)) if not claro else (30 + 190 * k + rnd.randint(-20, 20)))
             g = max(0, min(255, g))
-            d.rectangle([SPOT + gx * s, 144 + gy * s, SPOT + gx * s + s - 2, 144 + gy * s + s - 2], fill=(g, g, min(255, g + (18 if t == 'lastdance' else 0)), 255))
-    if t == 'light':  # o rodapé do jogo é texto branco: precisa de uma faixa escura atrás
+            d.rectangle([SPOT + gx * s, 144 + gy * s, SPOT + gx * s + s - 2, 144 + gy * s + s - 2], fill=(*(min(255, g + c) for c in tint), 255))
+    if claro:  # o rodapé do jogo é texto branco: precisa de uma faixa escura atrás
         shade = layer()
         for y in range(H - 110, H):
             ImageDraw.Draw(shade).line([(0, y), (W, y)], fill=rgb('#141417', min(230, int((y - H + 110) * 3.2))))
@@ -86,14 +84,27 @@ def button(path, fill, edge, w=200):
     for p in ((0, 0), (w - 1, 0), (0, 19), (w - 1, 19)): img.putpixel(p, (0, 0, 0, 0))
     img.save(path)
 
-for t, c in T.items():
+def loading(t):
+    """Fundo da tela de carregamento. A barra do jogo é branca e fica a ~83% da altura."""
+    bg, horizon = T[t][:2]
+    img = Image.new('RGBA', (W, H), rgb(bg))
+    glow = layer()
+    ImageDraw.Draw(glow).ellipse([260, 140, W - 260, 800], fill=rgb(horizon, 200))
+    img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(160)))
+    if TEMAS[t].get('claro'):  # faixa escura para a barra branca aparecer
+        ImageDraw.Draw(img).rounded_rectangle([390, 862, W - 390, 932], 20, fill=rgb('#141417'))
+    img.convert('RGB').resize((960, 540), Image.LANCZOS).save(out / t / 'carregando.png', optimize=True)
+
+for t in sys.argv[1:] or T:
+    c = T[t]
     (out / t).mkdir(parents=True, exist_ok=True)
     frames = [background(t, n) for n in range(8)]
     frames[0].save(out / t / 'fundo.apng', format='PNG', save_all=True, append_images=frames[1:], duration=180, loop=0, optimize=True)
     title(t)
-    *_, title_c, fill, edge, hover, main = c
+    *_, title_c, fill, edge, hover, main, ring = c
+    loading(t)
     button(out / t / 'button.png', fill, edge)
-    button(out / t / 'button_highlighted.png', hover, title_c if t != 'light' else '#98989f')
+    button(out / t / 'button_highlighted.png', hover, ring)
     button(out / t / 'button_disabled.png', '#3a3a3f', '#55555c')
-    button(out / t / 'entrar.png', main, title_c if t != 'light' else '#98989f')
+    button(out / t / 'entrar.png', main, ring)
     button(out / t / 'entrar_hover.png', edge, '#ffffff')

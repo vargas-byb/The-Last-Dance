@@ -44,6 +44,16 @@ function layout(boneco) {
   ].join('\n');
 }
 
+/** Tela de carregamento (Drippy): fundo e título do tema no lugar do logo da Mojang; a barra é a do jogo. */
+function loading() {
+  return ['type = fancymenu_layout\n',
+    block('layout-meta', { identifier: 'drippy_loading_overlay', is_enabled: true, render_custom_elements_behind_vanilla: false }),
+    block('menu_background', { instance_identifier: 'tld_carregando', background_type: 'image', image_path: asset('carregando.png') }),
+    block('element', { element_type: 'image', instance_identifier: 'tld_carregando_titulo', source: asset('titulo.png'), ...at('mid-centered', -74, -60, 212, 80) }),
+    block('vanilla_button', { element_type: 'vanilla_button', instance_identifier: 'mojang_logo', is_hidden: true }),
+  ].join('\n');
+}
+
 /** Botão do Mod Menu na tela de título: desloca o ícone de amigos e sobra no meio da tela. */
 function semBotaoMods(gameDir) {
   const file = path.join(gameDir, 'config', 'modmenu.json');
@@ -103,9 +113,10 @@ async function prepare(gameDir, theme, mc, loader, have = {}) {
     try { await mods.install(gameDir, slug, 'mod', mc, loader, have); }
     catch (e) { console.warn(`Sem ${slug} para ${mc}: ${e.message}`); }
   const config = path.join(gameDir, 'config', 'fancymenu');
-  for (const f of ['fundo.apng', 'titulo.png', 'entrar.png', 'entrar_hover.png']) copy(path.join(ART, theme, f), path.join(config, 'assets', 'tld', f));
+  for (const f of ['fundo.apng', 'titulo.png', 'entrar.png', 'entrar_hover.png', 'carregando.png']) copy(path.join(ART, theme, f), path.join(config, 'assets', 'tld', f));
   write(path.join(config, 'customization', 'thelastdance.txt'), layout(boneco));
+  write(path.join(config, 'customization', 'thelastdance-carregando.txt'), loading());
   write(path.join(config, 'customizablemenus.txt'), 'type = customizablemenus\n\nnet.minecraft.client.gui.screens.TitleScreen {\n}\n');
   write(path.join(config, 'options.txt'), "##[customization]\n\nB:modpack_mode = 'true';\nB:show_customization_overlay = 'false';\n\n##[tutorial]\n\nB:show_welcome_screen = 'false';\n");
 }
-module.exports = { prepare, pack, layout, HUD };
+module.exports = { prepare, pack, layout, loading, HUD };
