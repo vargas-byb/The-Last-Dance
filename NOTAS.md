@@ -4,6 +4,11 @@
 
 O Windows pode mostrar "O Windows protegeu o computador" porque o app não é assinado: **Mais informações → Executar assim mesmo**.
 
+## Novidades da 0.1.4
+- Tema Rosa no launcher e no jogo
+- Temas agrupados por tópico em Configurações; o tema "The Last Dance" agora se chama Roxo
+- Tela de carregamento com o visual do tema
+
 ## Novidades da 0.1.3
 - HUD com FPS, coordenadas, direção, ping, CPS, teclas, armadura e efeitos; Shift direito move e desliga cada item
 - HUD, bancada, fornalha, criativo, tooltips, botões e menus nas cores do tema do launcher (roxo, preto ou branco)
