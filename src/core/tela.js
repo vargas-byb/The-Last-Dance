@@ -68,7 +68,7 @@ async function prepare(gameDir, theme, mc, loader, have = {}) {
   const config = path.join(gameDir, 'config', 'fancymenu');
   for (const f of ['fundo.png', 'titulo.png', 'entrar.png', 'entrar_hover.png']) copy(path.join(ART, theme, f), path.join(config, 'assets', 'tld', f));
   write(path.join(config, 'customization', 'thelastdance.txt'), layout());
-  write(path.join(config, 'customizablemenus.txt'), 'type = customizablemenus\n\ntitle_screen {\n}\n');
+  write(path.join(config, 'customizablemenus.txt'), 'type = customizablemenus\n\nnet.minecraft.client.gui.screens.TitleScreen {\n}\n');
   write(path.join(config, 'options.txt'), "##[customization]\n\nB:modpack_mode = 'true';\nB:show_customization_overlay = 'false';\n\n##[tutorial]\n\nB:show_welcome_screen = 'false';\n");
 }
 module.exports = { prepare, pack, layout };
