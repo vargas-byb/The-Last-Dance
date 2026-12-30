@@ -10,7 +10,7 @@ const ITEMS = {
   cps: ['CpsHud', 'TopLeft', 4, 92],
   teclas: ['keystrokes.KeystrokesHud', 'TopLeft', 4, 130],
   armadura: ['ArmorHud', 'CenterRight', 4, 0],
-  efeitos: ['potion.PotionEffectsHud', 'TopRight', 4, 4],
+  efeitos: ['potion.PotionEffectsHud', 'TopRight', 4, 30],
 };
 // texto, fundo, destaque
 const T = {
