@@ -4,11 +4,11 @@
 
 # The Last Dance
 
-**Launcher de Minecraft Java da [byb](https://byb.dev.br)**: escolha a versão, instale mods e jogue.
+**Launcher de Minecraft Java da [byb](https://byb.dev.br)**: o launcher do servidor The Last Dance.
 
-[![Versão](https://img.shields.io/github/v/release/vargas-byb/The-Last-Dance?include_prereleases&label=vers%C3%A3o&color=b98cff)](../../releases)
+[![Versão](https://img.shields.io/github/v/release/vargas-byb/The-Last-Dance?label=vers%C3%A3o&color=b98cff)](../../releases)
 ![Plataformas](https://img.shields.io/badge/Windows%20%7C%20Linux-1a1129)
-![Status](https://img.shields.io/badge/status-beta-e9e3a6)
+![Status](https://img.shields.io/badge/status-oficial-e9e3a6)
 
 [**Baixar**](../../releases)
 
@@ -18,14 +18,13 @@
 
 ## O que ele faz
 
-- **Versões:** Vanilla (incluindo snapshots e antigas), Fabric, Quilt, Forge (1.6 ou mais nova) e NeoForge
-- **Mods:** mods, modpacks, shaders e texturas do [Modrinth](https://modrinth.com), com categorias e ordenação
-- **Pacotes prontos:** FPS e extras (zoom, HUD), conforme o loader
+- **Servidor:** Minecraft 26.4.1 com Fabric, com tela inicial própria e entrada em um clique
+- **Mods:** mods, shaders e texturas do [Modrinth](https://modrinth.com), com atualização em um clique
 - **Contas:** Microsoft ou local
 - **Mídias:** feed de fotos entre jogadores, com curtidas e comentários
 - **Skins:** PNG próprio, Steve, Alex e capas da conta Microsoft
 - **Temas:** The Last Dance, Preto e Branco
-- **Conforto:** Java oficial automático, entrada direta em servidor e aviso de atualização
+- **Conforto:** Java oficial automático e aviso de atualização
 
 ## Como instalar
 
@@ -70,4 +69,4 @@ test/            teste que abre o Minecraft de verdade
 
 A conta local joga offline e em servidores com `online-mode=false`; não substitui a compra do Minecraft.
 Projeto sem ligação com a Mojang ou a Microsoft.
-O exe está em beta ainda, pode haver erros ainda.
+

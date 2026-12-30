@@ -50,5 +50,5 @@ jobs:
       - run: |
           TAG="v$(node -p "require('./package.json').version")"
           gh release view "$TAG" >/dev/null 2>&1 && gh release upload "$TAG" out/* --clobber || \
-          gh release create "$TAG" out/* --prerelease --title "The Last Dance $TAG (beta)" --notes-file NOTAS.md --target "$GITHUB_SHA"
+          gh release create "$TAG" out/* --latest --title "The Last Dance $TAG" --notes-file NOTAS.md --target "$GITHUB_SHA"
         env: { GH_TOKEN: '${{ github.token }}' }

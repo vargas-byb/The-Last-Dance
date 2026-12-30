@@ -4,6 +4,12 @@
 
 O Windows pode mostrar "O Windows protegeu o computador" porque o app não é assinado: **Mais informações → Executar assim mesmo**.
 
+## Novidades da 0.1.0
+Primeira versão oficial.
+- Tela inicial própria, nas cores do tema do launcher, com botão Entrar no servidor
+- O launcher agora é do servidor: uma instância só (26.4.1 Fabric), sem um jogador e sem modpacks
+- Instâncias antigas continuam no computador, mas não aparecem mais
+
 ## Novidades da 0.0.9
 - Botão Atualizar mods: atualiza de uma vez os mods ativados que vieram do Modrinth
 - Corrigido: a capa da conta Microsoft não aparecia no boneco 3D
@@ -55,8 +61,8 @@ O Windows pode mostrar "O Windows protegeu o computador" porque o app não é as
 - Verificação de atualizações
 - Menu com ícones e visual refinado
 
-## Nesta beta
-Contas Microsoft e locais · Vanilla, Fabric, Quilt, Forge e NeoForge · Java oficial automático · mods, modpacks, shaders e texturas do Modrinth · pacote de FPS · troca de skin e capa · entrada direta em servidor
+## Nesta versão
+Contas Microsoft e locais · Minecraft 26.4.1 Fabric · Java oficial automático · mods, shaders e texturas do Modrinth · troca de skin e capa · entrada no servidor em um clique
 
 ## Ainda não
-Forge anterior à 1.6, HUD próprio (keystrokes, CPS) e atualização automática.
+HUD próprio (keystrokes, CPS) e atualização automática.
