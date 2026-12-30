@@ -9,7 +9,7 @@ const write = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: tr
 const copy = (from, to) => write(to, fs.readFileSync(from)); // readFileSync também lê de dentro do app.asar
 const block = (name, props) => `${name} {\n${Object.entries(props).map(([k, v]) => `  ${k} = ${v}`).join('\n')}\n}\n`;
 // 80% da largura da tela (onde o fundo desenha o globo), menos metade do boneco.
-const sobHolofote = '{"placeholder":"calc","values":{"decimal":"false","expression":"{\\"placeholder\\":\\"guiwidth\\"}*0.8-30"}}';
+const sobHolofote = '{"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*0.8-30"}}';
 const asset = f => `[source:local]/config/fancymenu/assets/tld/${f}`;
 const at = (anchor_point, x, y, width, height) => ({ anchor_point, x, y, width, height, sticky_anchor: false });
 
