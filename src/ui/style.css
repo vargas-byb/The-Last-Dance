@@ -45,6 +45,7 @@ h2{font-size:28px;letter-spacing:-.025em;margin-bottom:16px}h3{margin:30px 0 12p
 .floor{position:absolute;left:-5%;right:-5%;bottom:-6%;height:42%;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(8,1fr);gap:3px;transform:perspective(520px) rotateX(58deg);transform-origin:50% 100%;mask-image:linear-gradient(transparent,#000 45%)}
 .floor i{background:color-mix(in srgb,var(--surf) 80%,var(--sel));border-radius:3px;opacity:.55}
 .floor .lit{animation:beat 2.4s steps(1) infinite}
+[data-v=instances],#instances,#picks,label:has(#server){display:none!important}
 .l0{--c:var(--sel)}.l1{--c:var(--acc)}.l2{--c:#ff7ac8}
 [data-theme=dark] .l2,[data-theme=light] .l2{--c:var(--mu)}
 @keyframes beat{0%,45%{background:var(--c);opacity:.9}}

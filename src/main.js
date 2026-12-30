@@ -1,8 +1,11 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, nativeImage } = require('electron');
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const game = require('./core/game'), auth = require('./core/auth'), mods = require('./core/mods'), update = require('./core/update'), forge = require('./core/forge'), social = require('./core/social');
+const tela = require('./core/tela');
 
 const BACKGROUNDS = { lastdance: '#100a1c', dark: '#000000', light: '#ffffff' };
+// O launcher existe só para o servidor: uma instância fixa.
+const SERVER_INSTANCE = { id: 'servidor', name: 'The Last Dance', mc: '26.4.1', loader: 'fabric' };
 let win, running = null, busy = false, updateUrl = null;
 const data = () => app.getPath('userData');
 const root = () => path.join(data(), 'minecraft');
@@ -29,16 +32,6 @@ const dataUrl = file => file && fs.existsSync(file) ? 'data:image/png;base64,' +
 function view() {
   return { ...state, socialKey: undefined, version: app.getVersion(), totalRam: game.totalRam(), running: !!running,
     accounts: state.accounts.map(({ token, refresh, ...a }) => ({ ...a, localSkin: dataUrl(state.skins[a.uuid]?.file) })) };
-}
-function newInstance({ name, mc, loader, loaderVersion }) {
-  need(mc, 'Escolha a versão');
-  const id = crypto.randomUUID();
-  state.instances.push({ id, name: String(name || mc).slice(0, 40), mc, loader: ['fabric', 'quilt', 'forge', 'neoforge'].includes(loader) ? loader : 'vanilla',
-    loaderVersion: /^[\w.+-]+$/.test(loaderVersion || '') ? loaderVersion : undefined });
-  state.instance = id;
-  fs.mkdirSync(gameDir(id), { recursive: true });
-  save();
-  return gameDir(id);
 }
 
 /** Renova o token Microsoft quando estiver perto de vencer. */
@@ -79,7 +72,7 @@ function addAccount(a) {
   save();
 }
 
-async function play(server) {
+async function play() {
   need(!running && !busy, 'O jogo já está abrindo');
   const i = need(inst(), 'Crie uma instância primeiro');
   const a = need(acc(), 'Adicione uma conta primeiro');
@@ -95,8 +88,10 @@ async function play(server) {
       try { if (!mods.list(dir).some(f => /customskinloader/i.test(f.file))) await mods.install(dir, 'customskinloader', 'mod', i.mc, i.loader, i.projects ||= {}); }
       catch (e) { send('log', 'Skin local indisponível: ' + e.message + '\n'); }
     }
+    progress({ label: 'Montando a tela do servidor' });
+    try { await tela.prepare(dir, state.settings.theme, i.mc, i.loader, i.projects ||= {}); } finally { save(); }
     const { ram, width, height, java, hide } = state.settings;
-    const child = await game.launch({ root: root(), gameDir: dir, mc: i.mc, loader: i.loader, loaderVersion: i.loaderVersion, account, ram, width, height, javaPath: java, server: server?.trim(), onProgress: progress });
+    const child = await game.launch({ root: root(), gameDir: dir, mc: i.mc, loader: i.loader, loaderVersion: i.loaderVersion, account, ram, width, height, javaPath: java, beforeSpawn: jar => tela.pack(dir, state.settings.theme, jar), onProgress: progress });
     running = child;
     i.lastPlayed = Date.now();
     save();
@@ -169,16 +164,6 @@ const handlers = {
   addMicrosoft: async () => { const a = await msLogin(); addAccount({ ...a, token: seal(a.token), refresh: seal(a.refresh) }); },
   useAccount: id => { state.account = id; save(); },
   removeAccount: id => { state.accounts = state.accounts.filter(a => a.uuid !== id); delete state.skins[id]; state.account = state.accounts[0]?.uuid || null; save(); },
-  createInstance: i => { newInstance(i); },
-  useInstance: id => { state.instance = id; save(); },
-  deleteInstance: id => {
-    need(!running && !busy, 'Feche o jogo antes');
-    const i = need(state.instances.find(x => x.id === id), 'Instância não encontrada');
-    fs.rmSync(gameDir(i.id), { recursive: true, force: true });
-    state.instances = state.instances.filter(x => x !== i);
-    if (state.instance === id) state.instance = state.instances[0]?.id || null;
-    save();
-  },
   openFolder: () => { const d = inst() ? gameDir(inst().id) : data(); fs.mkdirSync(d, { recursive: true }); return shell.openPath(d); },
   settings: s => {
     state.settings = { ...state.settings, ram: Math.min(Math.max(+s.ram || 4096, 1024), game.totalRam()), width: +s.width || 1280, height: +s.height || 720, java: String(s.java || ''), hide: !!s.hide };
@@ -191,25 +176,7 @@ const handlers = {
   search: (q, type, opts) => mods.search(String(q), type, inst()?.mc, inst()?.loader || 'fabric', opts),
   loaderVersions: loader => forge.supported(loader === 'neoforge' ? 'neoforge' : 'forge'),
   install: async (id, type) => {
-    if (type === 'modpack') {
-      const previous = state.instance;
-      let made;
-      try {
-        const projects = await mods.modpack(path.join(data(), 'cache'), id, o => { const dir = newInstance(o); made = inst(); return dir; }, progress);
-        made.projects = projects;
-        save();
-      } catch (e) {
-        // Não deixa uma instância pela metade.
-        if (made) {
-          fs.rmSync(gameDir(made.id), { recursive: true, force: true });
-          state.instances = state.instances.filter(x => x !== made);
-          state.instance = previous;
-          save();
-        }
-        throw e;
-      } finally { progress(null); }
-      return;
-    }
+    need(type !== 'modpack', 'Este launcher usa só a instância do servidor.');
     const i = need(inst(), 'Crie uma instância primeiro');
     try { await mods.install(gameDir(i.id), id, type, i.mc, i.loader, i.projects ||= {}); }
     finally { save(); }
@@ -256,6 +223,13 @@ app.whenReady().then(() => {
   app.on('second-instance', () => { if (win) { win.restore(); win.focus(); } });
   try { state = { ...state, ...JSON.parse(fs.readFileSync(stateFile())) }; } catch {}
   if (!Object.hasOwn(BACKGROUNDS, state.settings.theme)) state.settings.theme = 'lastdance';
+  // As instâncias antigas continuam no disco e ficam guardadas, só não aparecem.
+  const mine = state.instances.find(x => x.id === SERVER_INSTANCE.id);
+  const old = state.instances.filter(x => x !== mine);
+  if (old.length) state.oldInstances = [...(state.oldInstances || []), ...old];
+  state.instances = [{ ...mine, ...SERVER_INSTANCE }];
+  state.instance = SERVER_INSTANCE.id;
+  save();
   ipcMain.handle('call', async (_e, name, ...args) => {
     try {
       if (!Object.hasOwn(handlers, name)) throw new Error('Ação desconhecida');

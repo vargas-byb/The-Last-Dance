@@ -1,0 +1,23 @@
+name: Fotografar a tela inicial
+on:
+  push:
+    branches: [tela-inicial]
+permissions:
+  contents: write
+jobs:
+  print:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --omit=dev
+      - run: sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libopenal1 x11-xserver-utils imagemagick
+      - run: |
+          for t in lastdance dark light; do
+            LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" node test/tela.js $t
+          done
+      - run: |
+          cd prints && git init -q && git checkout -q -b tela-print && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm prints
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tela-print

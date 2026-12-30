@@ -144,7 +144,7 @@ async function java(root, ver, step) {
 }
 
 /** Instala o que faltar e abre o jogo. Devolve o processo. */
-async function launch({ root, gameDir, mc, loader = 'vanilla', loaderVersion, account, ram = 4096, width = 1280, height = 720, server, javaPath, onProgress = () => {} }) {
+async function launch({ root, gameDir, mc, loader = 'vanilla', loaderVersion, account, ram = 4096, width = 1280, height = 720, server, javaPath, beforeSpawn, onProgress = () => {} }) {
   // As três conferências rodam juntas e somam numa barra só.
   const parts = { libs: 0, assets: 0, java: 0 };
   const report = () => onProgress({ label: 'Preparando o jogo', done: Math.floor(parts.libs + parts.assets + parts.java), total: 300 });
@@ -204,6 +204,7 @@ async function launch({ root, gameDir, mc, loader = 'vanilla', loaderVersion, ac
     const [host, port = '25565'] = server.split(':');
     game.push('--server', host, '--port', port);
   }
+  beforeSpawn?.(jar);
   onProgress({ label: 'Abrindo o Minecraft' });
   return spawn(bin, [...jvm, ver.mainClass, ...game], { cwd: gameDir });
 }
