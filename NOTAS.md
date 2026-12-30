@@ -4,6 +4,12 @@
 
 O Windows pode mostrar "O Windows protegeu o computador" porque o app não é assinado: **Mais informações → Executar assim mesmo**.
 
+## Novidades da 0.1.1
+- Tela inicial do jogo em português e no mesmo tema escolhido no launcher
+- Corrigido: ícones soltos no meio da tela inicial
+- Corrigido: o personagem da tela inicial do jogo agora fica sob o globo
+- Corrigido: o personagem do launcher parava de comemorar enquanto o jogo abria
+
 ## Novidades da 0.1.0
 Primeira versão oficial.
 - Tela inicial própria, nas cores do tema do launcher, com botão Entrar no servidor

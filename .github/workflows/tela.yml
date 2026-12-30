@@ -1,7 +1,7 @@
 name: Fotografar a tela inicial
 on:
   push:
-    branches: [tela-inicial, fix/tela-inicial]
+    branches: [tela-inicial]
 permissions:
   contents: write
 jobs:
