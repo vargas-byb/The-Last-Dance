@@ -4,6 +4,9 @@
 
 O Windows pode mostrar "O Windows protegeu o computador" porque o app não é assinado: **Mais informações → Executar assim mesmo**.
 
+## Novidades da 0.1.2
+- Hotbar, inventário e baús nas cores do tema escolhido no launcher
+
 ## Novidades da 0.1.1
 - Tela inicial do jogo em português e no mesmo tema escolhido no launcher
 - Corrigido: ícones soltos no meio da tela inicial
