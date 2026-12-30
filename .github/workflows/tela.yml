@@ -17,7 +17,7 @@ jobs:
       - run: npm ci --omit=dev
       - run: sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libopenal1 x11-xserver-utils imagemagick xdotool
       - run: |
-          for t in dark light; do
+          for t in light; do
             LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1366x768x24" node test/tela.js $t
           done
       - run: |

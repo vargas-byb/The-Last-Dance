@@ -19,6 +19,8 @@ const T = {
   light: ['#141417', '#ececf0', '#55555e'],
 };
 const color = (hex, a = 255) => ({ value: [...[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), a], class: 'org.polyfrost.compose.render.PolyColor' });
+// Nos itens do HUD a cor é um número ARGB; só o themes.json usa o objeto PolyColor.
+const argb = (hex, a = 255) => (a << 24) | parseInt(hex.slice(1), 16);
 const read = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const write = (f, data) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(data, null, 2)); };
 
@@ -29,7 +31,7 @@ function configure(gameDir, theme) {
   for (const [id, [cls, section, relativeX, relativeY]] of Object.entries(ITEMS)) {
     const file = path.join(config, 'huds', `tld-${id}.json`);
     const data = first ? { hudClass: BASE + cls, section: { class: 'org.polyfrost.oneconfig.api.hud.v1.Section', value: section }, relativeX, relativeY, posSchema: 1 } : read(file);
-    if (data) write(file, { ...data, textColor: color(text), bgColor: color(bg, 200), showBackground: data.showBackground ?? true });
+    if (data) write(file, { ...data, textColor: argb(text), bgColor: argb(bg, 200), showBackground: data.showBackground ?? true });
   }
   if (first) {
     // O HUD de música vem ligado no mod; marcado como conhecido, ele não é criado.
