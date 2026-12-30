@@ -53,6 +53,8 @@ function pack(gameDir, theme, jar) {
   try { if (i >= 0) list = JSON.parse(lines[i].slice(14)); } catch {}
   list = [...list.filter(x => x !== 'file/TheLastDance'), 'file/TheLastDance'];
   lines[i >= 0 ? i : lines.length] = 'resourcePacks:' + JSON.stringify(list);
+  // Pula a pergunta de acessibilidade da primeira abertura, que viria antes da tela do servidor.
+  if (!lines.some(l => l.startsWith('onboardAccessibility:'))) lines.push('onboardAccessibility:false');
   write(options, lines.join('\n') + '\n');
 }
 
