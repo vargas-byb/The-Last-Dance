@@ -93,7 +93,7 @@ let hero, heroKey;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Passo de dança: quadril, braços alternados e cabeça no ritmo. */
 function dance(player, time) {
-  if (launching) return cheer(player, time);
+  if (starting) return cheer(player, time);
   const t = time * 4.2, s = Math.sin(t), k = player.skin;
   player.position.y = Math.abs(Math.cos(t)) * 1.2 - .6;
   player.position.x = s * 1.6;
@@ -115,9 +115,12 @@ function cheer(player, time) {
 }
 
 let launching = false;
+// Do clique em Jogar até o menu do Minecraft aparecer: o personagem segue comemorando.
+let starting = false;
 /** Luzes, personagem e botão entram em clima de show enquanto o jogo é preparado. */
 function setLaunching(on) {
   launching = on;
+  if (on) starting = true;
   document.body.classList.toggle('launching', on);
   $('#go').style.removeProperty('--p');
   if (on) $('#go').textContent = 'Abrindo...';
@@ -242,7 +245,8 @@ function loadViewer() {
 }
 /** Para as animações que ninguém está vendo (janela em segundo plano ou jogo aberto). */
 function saveEnergy() {
-  const away = document.hidden || !document.hasFocus() || !!S?.running;
+  // Enquanto o jogo abre, a janela dele rouba o foco: só pausa se o launcher sumir da tela.
+  const away = document.hidden || (!starting && (!document.hasFocus() || !!S?.running));
   document.body.classList.toggle('idle', away);
   if (viewer) viewer.renderPaused = away || !shown('skin');
   if (hero) hero.renderPaused = away || !shown('play');
@@ -292,6 +296,7 @@ $('#go').onclick = e => run(async () => {
   logText = '';
   setLaunching(true);
   try { await call('play', $('#server').value); }
+  catch (err) { starting = false; throw err; }
   finally { setLaunching(false); $('#go').textContent = S.running ? 'Fechar jogo' : 'Jogar'; }
   await refresh();
 }, e.currentTarget);
@@ -435,8 +440,8 @@ api.on('progress', p => {
 });
 $('#copyLog').onclick = () => run(async () => { await navigator.clipboard.writeText(logText); toast('Registro copiado.'); });
 $('#clearLog').onclick = () => { logText = ''; $('#log').textContent = ''; };
-api.on('log', t => { logText = (logText + t).slice(-60000); logTimer ||= setTimeout(drawLog, 250); });
-api.on('exit', msg => { if (msg) toast(msg); run(refresh); });
+api.on('log', t => { if (starting && t.includes('Sound engine started')) { starting = false; saveEnergy(); } logText = (logText + t).slice(-60000); logTimer ||= setTimeout(drawLog, 250); });
+api.on('exit', msg => { starting = false; if (msg) toast(msg); run(refresh); });
 
 async function loadVersions() { versions = await call('versions'); drawVersions(); }
 async function checkUpdate(manual) {
