@@ -1,16 +1,16 @@
 // HUD do EvergreenHUD: um arquivo por item em config/huds. O jogador move e desliga no editor (Shift direito).
 const fs = require('fs'), path = require('path');
 const BASE = 'org.polyfrost.evergreenhud.client.hud.';
-// posições em pontos da interface (455x256 numa janela 1366x768); o que o jogador mudar fica.
+// canto da tela e distância até ele, em pontos da interface; o que o jogador mudar fica.
 const ITEMS = {
-  fps: ['FpsHud', 4, 4],
-  coords: ['PositionHud', 4, 22],
-  direcao: ['direction.DirectionHud', 190, 4],
-  ping: ['PingHud', 4, 74],
-  cps: ['CpsHud', 4, 92],
-  teclas: ['keystrokes.KeystrokesHud', 4, 130],
-  armadura: ['ArmorHud', 420, 110],
-  efeitos: ['potion.PotionEffectsHud', 370, 4],
+  fps: ['FpsHud', 'TopLeft', 4, 4],
+  coords: ['PositionHud', 'TopLeft', 4, 22],
+  direcao: ['direction.DirectionHud', 'TopCenter', 0, 4],
+  ping: ['PingHud', 'TopLeft', 4, 74],
+  cps: ['CpsHud', 'TopLeft', 4, 92],
+  teclas: ['keystrokes.KeystrokesHud', 'TopLeft', 4, 130],
+  armadura: ['ArmorHud', 'CenterRight', 4, 0],
+  efeitos: ['potion.PotionEffectsHud', 'TopRight', 4, 4],
 };
 // texto, fundo, destaque
 const T = {
@@ -26,9 +26,9 @@ function configure(gameDir, theme) {
   const config = path.join(gameDir, 'config'), [text, bg, accent] = T[theme] || T.lastdance;
   const registry = path.join(config, 'hud-registry.json'), marca = path.join(config, 'thelastdance-hud');
   const first = !fs.existsSync(marca);
-  for (const [id, [cls, x, y]] of Object.entries(ITEMS)) {
+  for (const [id, [cls, section, relativeX, relativeY]] of Object.entries(ITEMS)) {
     const file = path.join(config, 'huds', `tld-${id}.json`);
-    const data = first ? { hudClass: BASE + cls, x, y } : read(file);
+    const data = first ? { hudClass: BASE + cls, section, relativeX, relativeY, posSchema: 1 } : read(file);
     if (data) write(file, { ...data, textColor: color(text), bgColor: color(bg, 200), showBackground: data.showBackground ?? true });
   }
   if (first) {

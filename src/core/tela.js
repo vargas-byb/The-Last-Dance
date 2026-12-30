@@ -75,6 +75,7 @@ function pack(gameDir, theme, jar) {
   lines[i >= 0 ? i : lines.length] = 'resourcePacks:' + JSON.stringify(list);
   // Pula a pergunta de acessibilidade da primeira abertura, que viria antes da tela do servidor.
   if (!lines.some(l => l.startsWith('onboardAccessibility:'))) lines.push('onboardAccessibility:false');
+  if (!lines.some(l => l.startsWith('tutorialStep:'))) lines.push('tutorialStep:none');
   // Português uma vez só: depois disso vale o idioma que o jogador escolher.
   const marca = path.join(gameDir, 'config', 'thelastdance-idioma');
   if (!fs.existsSync(marca)) {
