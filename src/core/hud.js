@@ -28,7 +28,7 @@ function configure(gameDir, theme) {
   const first = !fs.existsSync(marca);
   for (const [id, [cls, section, relativeX, relativeY]] of Object.entries(ITEMS)) {
     const file = path.join(config, 'huds', `tld-${id}.json`);
-    const data = first ? { hudClass: BASE + cls, section, relativeX, relativeY, posSchema: 1 } : read(file);
+    const data = first ? { hudClass: BASE + cls, section: { class: 'org.polyfrost.oneconfig.api.hud.v1.Section', value: section }, relativeX, relativeY, posSchema: 1 } : read(file);
     if (data) write(file, { ...data, textColor: color(text), bgColor: color(bg, 200), showBackground: data.showBackground ?? true });
   }
   if (first) {
