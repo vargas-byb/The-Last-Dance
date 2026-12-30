@@ -22,7 +22,7 @@ function layout(boneco) {
     block('layout-meta', { identifier: 'title_screen', is_enabled: true, render_custom_elements_behind_vanilla: false }),
     block('menu_background', { instance_identifier: 'tld_fundo', background_type: 'image', image_path: asset('fundo.png') }),
     el('image', 'tld_titulo', { source: asset('titulo.png'), ...at('mid-left', 24, -100, 170, 64) }),
-    ...(boneco ? [el('player_entity_v2', 'tld_boneco', { copy_client_player: true, head_follows_mouse: true, body_follows_mouse: false, ...at('bottom-right', -130, -190, 80, 160) })] : []),
+    ...(boneco ? [el('player_entity_v2', 'tld_boneco', { copy_client_player: true, head_follows_mouse: true, body_follows_mouse: false, ...at('bottom-right', -120, -150, 60, 120) })] : []),
     el('custom_button', 'tld_entrar', {
       label: 'Entrar no servidor', ...at('mid-left', 24, -22, 170, 26),
       backgroundnormal: asset('entrar.png'), backgroundhovered: asset('entrar_hover.png'), nine_slice_custom_background: true,

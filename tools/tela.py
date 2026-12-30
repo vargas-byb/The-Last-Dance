@@ -58,6 +58,11 @@ def background(t):
             g = int((60 + 195 * k + rnd.randint(-30, 30)) if t != 'light' else (30 + 190 * k + rnd.randint(-20, 20)))
             g = max(0, min(255, g))
             d.rectangle([SPOT + gx * s, 144 + gy * s, SPOT + gx * s + s - 2, 144 + gy * s + s - 2], fill=(g, g, min(255, g + (18 if t == 'lastdance' else 0)), 255))
+    if t == 'light':  # o rodapé do jogo é texto branco: precisa de uma faixa escura atrás
+        shade = layer()
+        for y in range(H - 110, H):
+            ImageDraw.Draw(shade).line([(0, y), (W, y)], fill=rgb('#141417', min(230, int((y - H + 110) * 3.2))))
+        img.alpha_composite(shade)
     img.convert('RGB').save(out / t / 'fundo.png', optimize=True)
 
 def title(t):
