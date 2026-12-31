@@ -45,6 +45,10 @@ public class TheLastDance implements ClientModInitializer {
     public static ClientAsset.Texture capa(String nick) {
         String id = JOGADORES.get(nick.toLowerCase(Locale.ROOT));
         if (id == null || !CAPAS.contains(id)) return null;
+        if (id.equals("virada") || id.equals("ultima-danca")) {
+            long q = System.currentTimeMillis() / 100 % 24;
+            if (q > 0) id += "-" + q;
+        }
         return new ClientAsset.ResourceTexture(Identifier.fromNamespaceAndPath("thelastdance", "cape/" + id));
     }
 

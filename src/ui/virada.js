@@ -4,6 +4,8 @@ const equipped = () => unlocked ? V.capas.find(c => c.id === S.capas[S.account])
 
 async function startVirada() {
   V = await call('virada');
+  for (const c of V.capas) c.imgs = c.frames && await Promise.all(c.frames.map(src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = src; })));
+  setInterval(animar, 100);
   skew = V.agora - Date.now();
   tick();
 }
@@ -42,6 +44,14 @@ function drawCapes() {
   const a = account(), url = a?.localSkin || a?.skin, cape = equipped()?.url;
   capeViewer.loadSkin(url || blankSkin(), { model: url && a.slim ? 'slim' : 'default' });
   cape ? capeViewer.loadCape(cape) : capeViewer.resetCape();
+}
+
+/** Troca o quadro da capa animada nos bonecos que estão na tela. */
+function animar() {
+  const c = equipped();
+  if (!c?.imgs || document.body.classList.contains('idle')) return;
+  const img = c.imgs[Math.floor(Date.now() / 100) % c.imgs.length];
+  for (const [v, aba] of [[capeViewer, 'cosmetics'], [viewer, 'skin'], [hero, 'play']]) if (v && shown(aba)) v.loadCape(img);
 }
 
 function party() {

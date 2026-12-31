@@ -3,8 +3,8 @@ const fs = require('fs'), path = require('path');
 const { rpc } = require('./social');
 const MEIA_NOITE = Date.parse('2027-01-01T00:00:00-03:00');
 const CAPAS = [
-  { id: 'virada', nome: 'Virada 2027', desc: 'Presente de Ano Novo' },
-  { id: 'ultima-danca', nome: 'Última Dança', desc: 'O globo da casa' },
+  { id: 'virada', nome: 'Virada 2027', desc: 'Presente de Ano Novo', quadros: 24 },
+  { id: 'ultima-danca', nome: 'Última Dança', desc: 'O globo da casa', quadros: 24 },
   { id: 'atelas', nome: 'Atelas', desc: 'Preta' },
   { id: 'atelas-branca', nome: 'Atelas Branca', desc: 'Branca' },
 ];
@@ -21,7 +21,9 @@ async function agora() {
   return Date.now() + (offset || 0);
 }
 const png = id => path.join(__dirname, '..', 'cosmeticos', id + '.png');
-const capas = () => CAPAS.map(c => ({ ...c, url: 'data:image/png;base64,' + fs.readFileSync(png(c.id)).toString('base64') }));
+const dados = id => 'data:image/png;base64,' + fs.readFileSync(png(id)).toString('base64');
+const capas = () => CAPAS.map(c => ({ ...c, url: dados(c.id),
+  frames: c.quadros && Array.from({ length: c.quadros }, (_, q) => dados(q ? `${c.id}-${q}` : c.id)) }));
 /** Conta ao mod quem é o jogador e publica a capa dele para os outros verem. */
 async function paraOJogo(gameDir, nick, escolha) {
   const capa = escolha ?? 'virada', hora = await agora();
