@@ -1,0 +1,2 @@
+{ "required": true, "package": "dev.byb.tld.mixin", "compatibilityLevel": "JAVA_25",
+  "client": ["SkinMixin", "TabMixin", "NameMixin"], "injectors": { "defaultRequire": 1 } }

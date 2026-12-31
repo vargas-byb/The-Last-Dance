@@ -7,3 +7,8 @@ dependencies {
 }
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 tasks.register('classpathFile') { doLast { file('cp.txt').text = sourceSets.main.compileClasspath.asPath } }
+// As capas e o logo são os mesmos do launcher.
+processResources {
+    from('../src/cosmeticos') { exclude 'logo.png', '*.jar'; into 'assets/thelastdance/textures/cape' }
+    from('../src/cosmeticos') { include 'logo.png'; into 'assets/thelastdance/textures/font' }
+}

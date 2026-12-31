@@ -1,1 +1,7 @@
-{"schemaVersion":1,"id":"thelastdance","version":"0.1.6","name":"The Last Dance","environment":"client"}
+{
+  "schemaVersion": 1, "id": "thelastdance", "version": "0.1.6", "name": "The Last Dance",
+  "description": "Capas, logo do nome e a virada de ano.", "environment": "client",
+  "entrypoints": { "client": ["dev.byb.tld.TheLastDance"] },
+  "mixins": ["thelastdance.mixins.json"],
+  "depends": { "minecraft": "26.4.1", "fabric-api": "*" }
+}

@@ -1,2 +1,7 @@
 node_modules/
 dist/
+mod/gradle.properties
+mod/cp.txt
+mod/build/
+mod/.gradle/
+src/cosmeticos/*.jar
