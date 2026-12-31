@@ -118,11 +118,11 @@ def ultima_danca(q=0):
             d.polygon([pt(c, l), pt(c + 1, l), pt(c + 1, l + 1), pt(c, l + 1)], fill=cores[(c * 3 + l + passo) % 4] if (c + l + passo) % 2 == 0 else (40, 20, 76), outline=(20, 8, 40))
     return im
 
-def cristo(im, cx, topo):
+def cristo(im, cx, topo, esc=.95):
     """Cristo Redentor grande, desenhado 8x maior e reduzido para o contorno ficar liso."""
     k = 8
     tam = (W * k, H * k)
-    def pt(pontos): return [((cx + x * .65) * k, (topo + y * .65) * k) for x, y in pontos]
+    def pt(pontos): return [((cx + x * esc) * k, (topo + y * esc) * k) for x, y in pontos]
     def curva(a, b, c): return [tuple((1 - t) ** 2 * a[i] + 2 * t * (1 - t) * b[i] + t * t * c[i] for i in (0, 1)) for t in (j / 12 for j in range(13))]
     # metade direita; a esquerda é o espelho
     manto = [(0, 9), (3, 10), (8, 11.5), (30, 12.5), (33.5, 13), (36, 15), (35, 17.5), (31, 17), (29, 18.5)] \
@@ -131,10 +131,10 @@ def cristo(im, cx, topo):
     for s in (1, -1):
         m.polygon(pt([(s * x, y) for x, y in manto]), fill=255)
     m.ellipse(pt([(-4.6, 0), (4.6, 12)]), fill=255)  # cabelo e cabeça
-    pedra = ceu_px(tam, (228, 232, 240), (150, 158, 182), topo * k, (topo + 44) * k)
+    pedra = ceu_px(tam, (228, 232, 240), (150, 158, 182), topo * k, (topo + 66 * esc) * k)
     d = ImageDraw.Draw(pedra)
     def linha(pontos, cor=(112, 120, 148), lado=(1, -1), g=.8):
-        for s in lado: d.line(pt([(s * x, y) for x, y in pontos]), fill=cor, width=int(g * k * .65), joint='curve')
+        for s in lado: d.line(pt([(s * x, y) for x, y in pontos]), fill=cor, width=int(g * k * esc), joint='curve')
     linha(curva((31, 15), (16, 14), (7, 19)))           # dobra de cima da manga
     linha(curva((27, 17.5), (15, 18), (9, 31)))         # caimento da manga
     linha(curva((8, 13), (6, 24), (0, 27)), g=1)        # gola do manto
@@ -185,7 +185,6 @@ def reveillon(q=0):
                     d.point((x + math.cos(ang) * raio * abre * k, y + math.sin(ang) * raio * abre * k + 12 * e * e * k * k), fill=cor + (max(0, alfa - j * 34),))
     brilho(im, fogos, 2)
     mar = 90
-    cristo(im, 40, mar - 50)
     # o mar reflete o céu, os fogos e o Cristo, com ondas andando
     ref = ImageOps.flip(im.crop((0, mar - (H - mar), W, mar)))
     ref = Image.blend(ref, Image.new('RGBA', ref.size, (6, 28, 66, 255)), .4)
@@ -212,6 +211,27 @@ def reveillon(q=0):
     d.line(beira, fill=(232, 242, 255), width=2)
     return im
 
+def redentor(q=0):
+    t = q / Q
+    im = ceu((22, 14, 62), (104, 42, 112), (240, 118, 90), (255, 206, 120))
+    sol = (40, 46)
+    def raios(d):  # o primeiro sol do ano, com raios girando
+        for i in range(14):
+            a = (i + t) * math.tau / 14
+            d.polygon([sol, (40 + math.cos(a - .09) * 120, 46 + math.sin(a - .09) * 120), (40 + math.cos(a + .09) * 120, 46 + math.sin(a + .09) * 120)], fill=(255, 224, 150, 60))
+        d.ellipse([22, 28, 58, 64], fill=(255, 232, 170, 150))
+    brilho(im, raios, 2)
+    cristo(im, 40, 30)
+    for i, (y, cor) in enumerate(((100, (214, 130, 150)), (108, (240, 170, 160)), (118, (255, 218, 200)))):  # nuvens passando
+        l = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(l); r = random.Random(20 + i)
+        for j in range(9):
+            x, raio = (j * 14 + r.randrange(6) + (t * 14 if i % 2 else -t * 14)) % 126 - 23, r.randrange(8, 13)
+            d.ellipse([x - raio, y - raio // 2, x + raio, y + raio], fill=cor + (255,))
+        d.rectangle([0, y + 5, W, H], fill=cor + (255,))
+        im.alpha_composite(l.filter(ImageFilter.GaussianBlur(.7)))
+    brilho(im, lambda d: [estrela(d, x, y, round(3 * max(0, math.sin(math.tau * (t + k / 5)))), (255, 240, 200)) for k, (x, y) in enumerate(((10, 14), (68, 10), (56, 22), (18, 30), (70, 40)))], 1)
+    return im
+
 def globo(lado):
     """O globo do atelas sem o quadrado preto em volta."""
     g = Image.open(aqui / 'atelas.png').convert('RGBA').crop((72, 72, 440, 440))
@@ -226,7 +246,7 @@ def atelas(fundo, inverte):
     im.alpha_composite(g, (9, 30))
     return im
 
-capas = {'virada': virada(9), 'ultima-danca': ultima_danca(3), 'reveillon': reveillon(12),
+capas = {'virada': virada(9), 'ultima-danca': ultima_danca(3), 'reveillon': reveillon(12), 'redentor': redentor(0),
          'atelas': atelas((0, 0, 0, 255), False), 'atelas-branca': atelas((244, 244, 246, 255), True)}
 
 def salvar(nome, arte):
@@ -237,7 +257,7 @@ def salvar(nome, arte):
 
 for nome in ('atelas', 'atelas-branca'):
     salvar(nome, capas[nome])
-for nome, f in (('virada', virada), ('ultima-danca', ultima_danca), ('reveillon', reveillon)):
+for nome, f in (('virada', virada), ('ultima-danca', ultima_danca), ('reveillon', reveillon), ('redentor', redentor)):
     quadros = [f(q) for q in range(Q)]
     for q, arte in enumerate(quadros):
         salvar(f'{nome}-{q}' if q else nome, arte)
@@ -246,8 +266,8 @@ for nome, f in (('virada', virada), ('ultima-danca', ultima_danca), ('reveillon'
 
 par = []
 for q in range(Q):
-    p = Image.new('RGB', (740, 404), (30, 24, 44))
-    p.paste(capas['virada'][q], (10, 10)); p.paste(capas['ultima-danca'][q], (250, 10)); p.paste(capas['reveillon'][q], (490, 10)); par.append(p)
+    p = Image.new('RGB', (500, 404), (30, 24, 44))
+    p.paste(capas['reveillon'][q], (10, 10)); p.paste(capas['redentor'][q], (250, 10)); par.append(p)
 par[0].save('/tmp/capas-animadas.gif', save_all=True, append_images=par[1:], duration=100, loop=0)
 par[9].save('/tmp/previa-capas.png')
 

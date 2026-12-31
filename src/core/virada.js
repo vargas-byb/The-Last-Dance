@@ -5,6 +5,7 @@ const MEIA_NOITE = Date.parse('2027-01-01T00:00:00-03:00');
 const CAPAS = [
   { id: 'virada', nome: 'Virada 2027', desc: 'Presente de Ano Novo', quadros: 24 },
   { id: 'reveillon', nome: 'Réveillon', desc: 'Fogos na praia', quadros: 24 },
+  { id: 'redentor', nome: 'Redentor', desc: 'Primeiro sol do ano', quadros: 24 },
   { id: 'ultima-danca', nome: 'Última Dança', desc: 'O globo da casa', quadros: 24 },
   { id: 'atelas', nome: 'Atelas', desc: 'Preta' },
   { id: 'atelas-branca', nome: 'Atelas Branca', desc: 'Branca' },

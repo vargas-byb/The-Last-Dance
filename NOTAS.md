@@ -5,7 +5,7 @@
 O Windows pode mostrar "O Windows protegeu o computador" porque o app não é assinado: **Mais informações → Executar assim mesmo**.
 
 ## Novidades da 0.1.7
-- Capa Réveillon com o Cristo Redentor
+- Capas Réveillon e Redentor
 - Globo do tema Verde agora é verde
 
 ## Novidades da 0.1.6
