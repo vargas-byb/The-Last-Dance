@@ -186,8 +186,8 @@ def reveillon(q=0):
     brilho(im, fogos, 2)
     d = ImageDraw.Draw(im)
     d.polygon([(0, 112), (0, 108), (8, 101), (13, 93), (17, 96), (22, 106), (30, 112)], fill=(14, 16, 40))  # Pão de Açúcar ao longe
-    d.polygon([(14, 116), (23, 109), (29, 101), (33, 97), (48, 97), (53, 103), (61, 107), (72, 112), (80, 110), (80, 116)], fill=(6, 8, 22))  # Corcovado
-    cristo(im, 40, 57)
+    d.polygon([(14, 116), (23, 109), (28, 104), (32, 94), (48, 94), (52, 102), (61, 107), (72, 112), (80, 110), (80, 116)], fill=(6, 8, 22))  # Corcovado
+    cristo(im, 40, 48)
     d = ImageDraw.Draw(im)
     d.rectangle([0, 115, W, H], fill=(14, 30, 68))  # mar
     for i in range(26):  # luzes da orla e reflexos
