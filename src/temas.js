@@ -68,7 +68,7 @@ const TOPICOS = [{
       dica: ['#05240f', '#3dea85'], menu: '#062b1a',
       slots: { linha: '#1f8f57', destaque: '#c0f5d6' },
       cena: ['#04160c', '#06602f', ['#2ee57a', '#7dffb0', '#ecfff4', '#057a3c'], '#3dffa0', '#b4ffd2', '#07301d', '#1a8a4e', '#0f472d', '#0d9a50', '#b4ffd2'],
-      globo: [30, -18, -14] },
+      globo: [-22, 30, -6] },
   ],
 }];
 const TEMAS = Object.fromEntries(TOPICOS.flatMap(t => t.temas).map(t => [t.id, t]));
