@@ -57,6 +57,7 @@ async function refresh() {
   $('#ramValue').textContent = f.ram.value + ' MB';
   $('#version').textContent = `Versão instalada: ${S.version}`;
   drawSkin();
+  drawCapes();
   saveEnergy();
   await drawInstalled();
   markInstalled();
@@ -231,7 +232,7 @@ function drawSkin() {
     viewer.animation ||= animation();
     const url = a?.localSkin || a?.skin;
     url ? viewer.loadSkin(url, { model: a.slim ? 'slim' : 'default' })?.catch?.(() => toast('Não consegui carregar a skin.')) : viewer.loadSkin(blankSkin(), { model: 'default' });
-    const cape = a?.capes?.find(c => c.on)?.url;
+    const cape = equipped()?.url || a?.capes?.find(c => c.on)?.url;
     cape ? viewer.loadCape(cape)?.catch?.(() => toast('Não consegui carregar a capa.')) : viewer.resetCape();
   } catch { $('#viewer').hidden = true; }
 }
@@ -248,7 +249,7 @@ const shown = id => $('#' + id).classList.contains('on');
 let viewerScript;
 function loadViewer() {
   if (viewerScript) return;
-  viewerScript = el('script', { src: 'assets/skinview3d.bundle.js', onload: () => { drawSkin(); saveEnergy(); }, onerror: () => { $('#viewer').hidden = $('#heroSkin').hidden = true; } });
+  viewerScript = el('script', { src: 'assets/skinview3d.bundle.js', onload: () => { drawSkin(); drawCapes(); saveEnergy(); }, onerror: () => { $('#viewer').hidden = $('#heroSkin').hidden = true; } });
   document.head.append(viewerScript);
 }
 /** Para as animações que ninguém está vendo (janela em segundo plano ou jogo aberto). */
@@ -257,6 +258,7 @@ function saveEnergy() {
   const away = document.hidden || (!starting && (!document.hasFocus() || !!S?.running));
   document.body.classList.toggle('idle', away);
   if (viewer) viewer.renderPaused = away || !shown('skin');
+  if (capeViewer) capeViewer.renderPaused = away || !shown('cosmetics');
   if (hero) hero.renderPaused = away || !shown('play');
 }
 for (const ev of ['focus', 'blur', 'visibilitychange']) addEventListener(ev, saveEnergy);
@@ -467,4 +469,4 @@ async function checkUpdate(manual) {
 $('#checkUpdate').onclick = e => run(() => checkUpdate(true), e.currentTarget);
 $('#updateDialog').onclose = () => { if ($('#updateDialog').returnValue === 'yes') run(() => call('update')); };
 run(() => checkUpdate());
-run(async () => { await refresh(); await loadVersions(); });
+run(async () => { await refresh(); await startVirada(); await loadVersions(); });

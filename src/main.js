@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, nativeImage } =
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const game = require('./core/game'), auth = require('./core/auth'), mods = require('./core/mods'), update = require('./core/update'), forge = require('./core/forge'), social = require('./core/social');
 const tela = require('./core/tela');
+const virada = require('./core/virada');
 
 const { TEMAS, PADRAO } = require('./temas');
 const BACKGROUNDS = Object.fromEntries(Object.values(TEMAS).map(t => [t.id, t.ui.bg]));
@@ -12,7 +13,7 @@ const data = () => app.getPath('userData');
 const root = () => path.join(data(), 'minecraft');
 const gameDir = id => path.join(data(), 'instances', id);
 const stateFile = () => path.join(data(), 'launcher.json');
-let state = { accounts: [], account: null, instances: [], instance: null, settings: { ram: 4096, width: 1280, height: 720, java: '', hide: false, theme: PADRAO }, skins: {} };
+let state = { accounts: [], account: null, instances: [], instance: null, settings: { ram: 4096, width: 1280, height: 720, java: '', hide: false, theme: PADRAO }, skins: {}, capas: {} };
 
 const seal = s => safeStorage.isEncryptionAvailable() ? 'enc:' + safeStorage.encryptString(s).toString('base64') : s;
 const open = s => s?.startsWith('enc:') ? safeStorage.decryptString(Buffer.from(s.slice(4), 'base64')) : s;
@@ -213,6 +214,15 @@ const handlers = {
       delete state.skins[a.uuid];
       for (const i of state.instances) fs.rmSync(path.join(gameDir(i.id), 'CustomSkinLoader', 'LocalSkin', 'skins', a.name + '.png'), { force: true });
     }
+    save();
+  },
+  virada: async () => ({ agora: await virada.agora(), meiaNoite: virada.MEIA_NOITE, capas: virada.capas() }),
+  festejou: () => { state.festejou = true; save(); },
+  cosmetico: async id => {
+    const a = need(acc(), 'Adicione uma conta primeiro');
+    need(await virada.agora() >= virada.MEIA_NOITE, 'Os cosméticos abrem à meia-noite');
+    need(!id || virada.CAPAS.some(c => c.id === id), 'Capa desconhecida');
+    state.capas[a.uuid] = id;
     save();
   },
   syncProfile: async () => { const a = need(acc(), 'Sem conta'); const { token } = await fresh(a); Object.assign(a, await auth.profile(token)); save(); },

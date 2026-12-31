@@ -61,6 +61,14 @@ const TOPICOS = [{
       slots: { linha: '#a8241f', destaque: '#ffc9c0' },
       cena: ['#1c0405', '#6e0a0a', ['#ff2d2d', '#ff6a55', '#fff1ee', '#850808'], '#ff3b30', '#ffc9c0', '#3a0708', '#a01b17', '#60100f', '#b01212', '#ffc9c0'],
       globo: [38, -14, -18] },
+    { id: 'green', nome: 'Verde', desc: 'Esmeralda na pista',
+      ui: { scheme: 'dark', bg: '#04160c', side: '#020f08', surf: '#08261a', hi: '#0c3624', hover: '#104a31', line: '#104530', tx: '#ecfff4', mu: '#97c4ab', acc: '#2ee57a', 'on-acc': '#012410', sel: '#2ee57a', glow: '#057a3c', l2: '#b4ffd2', ball: '144' },
+      janela: ['#0a3320', '#3dea85', '#0f472d', '#1f8f57', '#03140b', '#c0f5d6'],
+      hud: ['#ecfff4', '#07301d', '#17c964'],
+      dica: ['#05240f', '#3dea85'], menu: '#062b1a',
+      slots: { linha: '#1f8f57', destaque: '#c0f5d6' },
+      cena: ['#04160c', '#06602f', ['#2ee57a', '#7dffb0', '#ecfff4', '#057a3c'], '#3dffa0', '#b4ffd2', '#07301d', '#1a8a4e', '#0f472d', '#0d9a50', '#b4ffd2'],
+      globo: [30, -18, -14] },
   ],
 }];
 const TEMAS = Object.fromEntries(TOPICOS.flatMap(t => t.temas).map(t => [t.id, t]));

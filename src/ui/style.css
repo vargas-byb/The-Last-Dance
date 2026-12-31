@@ -141,3 +141,14 @@ body.idle .beam,body.idle .floor i{animation-play-state:paused}
 body.launching .beam{animation-duration:1s}body.launching .floor .lit{animation-duration:.5s}
 body.launching .shadow{animation:pulse .35s ease-in-out infinite alternate}
 .pick.add{color:var(--mu);border-style:dashed;background:none;font-weight:600}
+#countdown{display:grid;padding:10px 14px;border-radius:14px;border:1px solid #ffd646;background:var(--surf)}
+#countdown b{font-size:30px;font-variant-numeric:tabular-nums;color:#ffd646}#countdown small,#countdown span{color:var(--mu)}
+.cosmetics{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+#capeList{display:grid;grid-template-columns:repeat(2,160px);gap:10px}
+.cape{display:grid;justify-items:center;gap:4px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--surf)}.cape.on{border-color:var(--sel);background:var(--hi)}
+.cape small{color:var(--mu)}
+.cape .face{width:80px;height:128px;border-radius:6px;background:var(--hi) no-repeat;image-rendering:pixelated;background-size:512px 256px;background-position:-8px -8px}
+.cape .face:not([style]){background-size:auto}
+#party{position:fixed;inset:0;z-index:20;display:grid;place-items:center;text-align:center;background:#05030cd9;color:#fff}
+#party canvas{position:absolute;inset:0;width:100%;height:100%}#party div{position:relative;display:grid;gap:12px;justify-items:center;padding:24px}
+#party h2{font:64px/1.1 Dance,cursive;color:#ffd646}

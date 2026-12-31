@@ -16,6 +16,7 @@
     <button data-v="instances"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>Instâncias</button>
     <button data-v="mods"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 13h7v7h-7zM4 13h7v7H4zM16.5 3.5v8M12.5 7.5h8"/></svg>Mods e pacotes</button>
     <button data-v="skin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v6H9zM6 13h12v8H6zM10 13v8M14 13v8"/></svg>Skin</button>
+    <button data-v="cosmetics" id="navCosmetics" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10l3 16-4-2-4 2-4-2-4 2z"/></svg>Cosméticos</button>
     <button data-v="media"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 17l5-5 4 4 3-3 4 4M15 8h2v2h-2z"/></svg>Mídias</button>
     <button data-v="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4h4V5zM6 15v4h4v-4z"/></svg>Configurações</button>
     <button data-v="console"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM7 9l3 3-3 3M13 15h4"/></svg>Console</button>
@@ -31,6 +32,7 @@
     <div class="panel">
       <h1>The Last Dance</h1>
       <p id="who"></p>
+      <div id="countdown" hidden><span>Virada 2027 em</span><b id="countdownTime"></b><small>Tem presente à meia-noite.</small></div>
       <div class="now">
         <h2 id="nowName"></h2>
         <p id="playInfo"></p>
@@ -101,6 +103,15 @@
     </div>
   </section>
 
+  <section id="cosmetics" class="view">
+    <h2>Cosméticos</h2>
+    <p class="muted" id="capeHelp"></p>
+    <div class="cosmetics">
+      <div class="stage"><canvas id="capeViewer" width="300" height="420"></canvas></div>
+      <div id="capeList"></div>
+    </div>
+  </section>
+
   <section id="media" class="view">
     <div class="head"><h2>Mídias</h2><button type="button" class="btn" id="reload">Atualizar feed</button></div>
     <div class="media">
@@ -157,5 +168,7 @@
 <dialog id="zoom" aria-label="Foto ampliada"><img alt=""></dialog>
 <div id="toast" role="status"></div>
 <script src="app.js"></script>
+<div id="party" hidden><canvas id="fireworks"></canvas><div><h2>Feliz 2027!</h2><p>Os Cosméticos abriram e você ganhou a capa Virada 2027.</p><button type="button" class="btn pri" id="partyGo">Ver minha capa</button><button type="button" class="btn" id="partyClose">Fechar</button></div></div>
+<script src="virada.js"></script>
 </body>
 </html>
