@@ -118,63 +118,85 @@ def ultima_danca(q=0):
             d.polygon([pt(c, l), pt(c + 1, l), pt(c + 1, l + 1), pt(c, l + 1)], fill=cores[(c * 3 + l + passo) % 4] if (c + l + passo) % 2 == 0 else (40, 20, 76), outline=(20, 8, 40))
     return im
 
-def cristo(im, cx, base):
-    """Cristo Redentor em pedra, sem brilho: desenhado 8x maior e reduzido, para o contorno ficar liso."""
+def cristo(im, cx, topo):
+    """Cristo Redentor grande, desenhado 8x maior e reduzido para o contorno ficar liso."""
     k = 8
-    l = Image.new('RGBA', (W * k, H * k)); d = ImageDraw.Draw(l)
-    P = lambda pontos, cor: d.polygon([((cx + x + .5) * k, (base + y) * k) for x, y in pontos], fill=cor)
-    claro, meio, escuro, base_ = (205, 209, 220), (168, 173, 190), (112, 118, 142), (86, 90, 110)
-    P([(-4, -3), (4, -3), (5, 0), (-5, 0)], base_)  # pedestal
-    for s_, cor in ((-1, claro), (1, meio)):  # metade iluminada e metade na sombra
-        e = lambda pts: P([(s_ * x, y) for x, y in pts], cor)
-        e([(0, -23), (2.5, -23), (3, -15), (3.2, -9), (4.6, -3), (0, -3)])  # manto
-        e([(2, -23), (17, -22.6), (17, -20.6), (13, -20), (8, -17), (3, -17)])  # braço e manga
-        e([(16.8, -23), (19, -22.4), (19.4, -21), (17, -20.4)])  # mão
-        e([(0, -25), (1.2, -25), (1.2, -22.8), (0, -22.8)])  # pescoço
-    d.ellipse([(cx - 1.6) * k, (base - 29) * k, (cx + 2.6) * k, (base - 24) * k], fill=claro)  # cabeça
-    for x in (-1.8, 0, 1.8):  # dobras do manto
-        d.line([((cx + x * .5 + .5) * k, (base - 17) * k), ((cx + x + .5) * k, (base - 4) * k)], fill=escuro, width=k // 2)
-    d.line([((cx - 2) * k, (base - 22) * k), ((cx + .5) * k, (base - 18) * k), ((cx + 3) * k, (base - 22) * k)], fill=escuro, width=k // 2)
-    im.alpha_composite(l.resize((W, H), Image.LANCZOS))
+    tam = (W * k, H * k)
+    def pt(pontos): return [((cx + x) * k, (topo + y) * k) for x, y in pontos]
+    def curva(a, b, c): return [tuple((1 - t) ** 2 * a[i] + 2 * t * (1 - t) * b[i] + t * t * c[i] for i in (0, 1)) for t in (j / 12 for j in range(13))]
+    # metade direita; a esquerda é o espelho
+    manto = [(0, 9), (3, 10), (8, 11.5), (30, 12.5), (33.5, 13), (36, 15), (35, 17.5), (31, 17), (29, 18.5)] \
+        + curva((29, 18.5), (15, 20), (11, 33)) + [(8.5, 36), (8, 44)] + curva((8, 44), (8, 54), (11, 64)) + [(0, 65)]
+    corpo = Image.new('L', tam); m = ImageDraw.Draw(corpo)
+    for s in (1, -1):
+        m.polygon(pt([(s * x, y) for x, y in manto]), fill=255)
+    m.ellipse(pt([(-4.6, 0), (4.6, 12)]), fill=255)  # cabelo e cabeça
+    pedra = ceu_px(tam, (228, 232, 240), (150, 158, 182), topo * k, (topo + 66) * k)
+    d = ImageDraw.Draw(pedra)
+    def linha(pontos, cor=(112, 120, 148), lado=(1, -1), g=.8):
+        for s in lado: d.line(pt([(s * x, y) for x, y in pontos]), fill=cor, width=int(g * k), joint='curve')
+    linha(curva((31, 15), (16, 14), (7, 19)))           # dobra de cima da manga
+    linha(curva((27, 17.5), (15, 18), (9, 31)))         # caimento da manga
+    linha(curva((8, 13), (6, 24), (0, 27)), g=1)        # gola do manto
+    for x in (2, 5.2):
+        linha(curva((x * .5, 34), (x, 48), (x * 1.5, 63)))
+    linha([(7.5, 36), (-7.5, 39)], lado=(1,), g=1)      # faixa da cintura
+    d.ellipse(pt([(-3, 2), (3, 10.5)]), fill=(214, 216, 224))   # rosto
+    d.polygon(pt([(-2.6, 8), (0, 9), (2.6, 8), (0, 13)]), fill=(150, 156, 180))  # barba
+    linha([(.6, 4.6), (2.2, 4.6)], g=.9); linha([(0, 4.5), (0, 7.3)], lado=(1,), g=.6)
+    sombra = Image.new('RGBA', tam); ImageDraw.Draw(sombra).rectangle(pt([(1.5, -2), (40, 70)]), fill=(20, 24, 60, 70))
+    pedra.alpha_composite(sombra.filter(ImageFilter.GaussianBlur(2 * k)))
+    d = ImageDraw.Draw(pedra)
+    l = Image.new('RGBA', tam); l.paste(pedra, (0, 0), corpo)
+    b = ImageDraw.Draw(l)  # pedestal
+    b.polygon(pt([(-10, 65), (10, 65), (11, 74), (-11, 74)]), fill=(106, 108, 130))
+    b.rectangle(pt([(-12, 64), (12, 66)]), fill=(150, 154, 176))
+    b.rectangle(pt([(-13, 74), (13, 77)]), fill=(84, 86, 108))
+    pequeno = l.resize((W, H), Image.LANCZOS)
+    contorno = pequeno.getchannel('A').point(lambda v: 255 if v > 90 else 0).filter(ImageFilter.MaxFilter(3))
+    im.paste(Image.new('RGBA', (W, H), (8, 10, 30, 255)), (0, 0), contorno)
+    im.alpha_composite(pequeno)
+
+def ceu_px(tam, a, b, y0, y1):
+    g = Image.new('RGBA', tam); d = ImageDraw.Draw(g)
+    for y in range(tam[1]):
+        f = max(0, min(1, (y - y0) / (y1 - y0)))
+        d.line([(0, y), (tam[0], y)], fill=tuple(int(p + (q - p) * f) for p, q in zip(a, b)) + (255,))
+    return g
 
 def reveillon(q=0):
     t = q / Q
-    im = ceu((4, 8, 34), (18, 34, 82), (60, 62, 120))
+    im = ceu((4, 8, 34), (16, 32, 80), (70, 66, 122))
     r = random.Random(5); d = ImageDraw.Draw(im)
-    for i in range(50):
-        d.point((r.randrange(W), r.randrange(60)), fill=(150 + int(100 * math.sin(math.tau * (t + i * .21))), 190, 255, 255))
+    for i in range(55):
+        d.point((r.randrange(W), r.randrange(84)), fill=(150 + int(100 * math.sin(math.tau * (t + i * .21))), 190, 255, 255))
     def fogos(d):
-        for x, y, raio, cor, fase in ((40, 32, 30, (255, 208, 80), 0), (18, 56, 15, (255, 255, 255), .4), (64, 52, 16, (90, 230, 200), .7), (62, 18, 12, (255, 120, 140), .25)):
+        for x, y, raio, cor, fase in ((40, 36, 37, (255, 208, 80), 0), (15, 24, 17, (90, 230, 200), .4), (65, 22, 18, (255, 120, 140), .7), (68, 66, 13, (255, 255, 255), .25), (11, 68, 12, (170, 150, 255), .55)):
             p = (t + fase) % 1
-            if p < .2:
-                yy = 90 - (90 - y) * (p / .2)
+            if p < .15:
+                yy = 90 - (90 - y) * (p / .15)
                 for k in range(8): d.point((x, yy + k * 2), fill=(255, 225, 170, 255 - k * 30))
                 continue
-            e = (p - .2) / .8; abre = 1 - (1 - e) ** 3; alfa = int(255 * min(1, 2.2 * (1 - e)))
-            for i in range(28):  # ramos que caem, como salgueiro
+            e = (p - .15) / .85; abre = .35 + .65 * (1 - (1 - e) ** 3); alfa = int(255 * min(1, 2 * (1 - e)))
+            for i in range(28):
                 ang = i * math.tau / 28
-                for j in range(8):
+                for j in range(7):
                     k = 1 - j * .07
-                    px, py = x + math.cos(ang) * raio * abre * k, y + math.sin(ang) * raio * abre * k + 14 * e * e * k * k
-                    d.point((px, py), fill=cor + (max(0, alfa - j * 30),))
+                    d.point((x + math.cos(ang) * raio * abre * k, y + math.sin(ang) * raio * abre * k + 12 * e * e * k * k), fill=cor + (max(0, alfa - j * 34),))
     brilho(im, fogos, 2)
-    d = ImageDraw.Draw(im); morro = (6, 8, 22)
-    d.polygon([(0, 92), (0, 82), (10, 76), (18, 80), (26, 92)], fill=morro)
-    d.polygon([(46, 92), (52, 78), (56, 66), (61, 62), (66, 66), (70, 80), (80, 86), (80, 92)], fill=morro)  # Pão de Açúcar
-    cristo(im, 59, 64)
-    mar = ImageOps.flip(im.crop((0, 66, W, 92))).resize((W, 24))
-    mar = Image.blend(mar, Image.new('RGBA', mar.size, (8, 24, 60, 255)), .25)
-    for y in range(mar.height):
-        im.paste(mar.crop((0, y, W, y + 1)), (round(math.sin(math.tau * (t + y / 6)) * 2), 92 + y))
     d = ImageDraw.Draw(im)
-    areia = [(x, 116 + round(math.sin(x / 13) * 2)) for x in range(W + 1)]
+    d.polygon([(0, 112), (0, 108), (8, 101), (13, 93), (17, 96), (22, 106), (30, 112)], fill=(14, 16, 40))  # Pão de Açúcar ao longe
+    d.polygon([(14, 116), (23, 109), (29, 101), (33, 97), (48, 97), (53, 103), (61, 107), (72, 112), (80, 110), (80, 116)], fill=(6, 8, 22))  # Corcovado
+    cristo(im, 40, 26)
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 115, W, H], fill=(14, 30, 68))  # mar
+    for i in range(26):  # luzes da orla e reflexos
+        x = (i * 31) % W
+        d.point((x, 113 + i % 3), fill=(255, 214, 110))
+        if int(q / 3 + i) % 2: d.line([(x - 1, 117 + i % 4), (x + 1, 117 + i % 4)], fill=(150, 150, 200))
+    areia = [(x, 122 + round(math.sin(x / 13))) for x in range(W + 1)]
     d.polygon(areia + [(W, H), (0, H)], fill=(44, 34, 52))
-    onda = round(math.sin(math.tau * t) * 1.5)
-    d.line([(x, y - 1 + onda) for x, y in areia], fill=(200, 220, 255))
-    for x, a in ((14, 0), (21, 1), (33, 0), (55, 1), (62, 0)):  # a galera de branco
-        y = 126 - (x % 3); braco = 1 if (q // 4 + a) % 2 else -1
-        d.rectangle([x, y - 7, x + 2, y - 2], fill=(236, 240, 255)); d.rectangle([x, y - 10, x + 2, y - 8], fill=(120, 80, 70))
-        d.line([(x - 1, y - 6), (x - 2, y - 7 - 2 * braco)], fill=(236, 240, 255)); d.line([(x + 3, y - 6), (x + 4, y - 7 + 2 * braco)], fill=(236, 240, 255))
+    d.line([(x, y - 1 + round(math.sin(math.tau * t))) for x, y in areia], fill=(200, 220, 255))
     return im
 
 def globo(lado):
