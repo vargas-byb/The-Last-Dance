@@ -31,7 +31,7 @@ import net.minecraft.world.item.component.FireworkExplosion;
 public class TheLastDance implements ClientModInitializer {
     private static final String RPC = "https://nnyiignbigjiscrrhetm.supabase.co/rest/v1/rpc/tld_cosmeticos";
     private static final String KEY = "sb_publishable_yHJpSYz4FRgOU2MagQkGqQ_OZNcvsix";
-    private static final List<String> CAPAS = List.of("virada", "ultima-danca", "eclipse");
+    private static final List<String> CAPAS = List.of("virada", "ultima-danca", "atelas", "atelas-branca");
     /** nick em minúsculas -> capa ("" = sem capa). Quem está aqui usa o launcher. */
     private static final Map<String, String> JOGADORES = new ConcurrentHashMap<>();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();

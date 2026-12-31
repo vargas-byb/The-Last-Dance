@@ -5,7 +5,8 @@ const MEIA_NOITE = Date.parse('2027-01-01T00:00:00-03:00');
 const CAPAS = [
   { id: 'virada', nome: 'Virada 2027', desc: 'Presente de Ano Novo' },
   { id: 'ultima-danca', nome: 'Última Dança', desc: 'O globo da casa' },
-  { id: 'eclipse', nome: 'Eclipse Esmeralda', desc: 'Lua sobre a floresta' },
+  { id: 'atelas', nome: 'Atelas', desc: 'Preta' },
+  { id: 'atelas-branca', nome: 'Atelas Branca', desc: 'Branca' },
 ];
 let offset = null;
 async function agora() {

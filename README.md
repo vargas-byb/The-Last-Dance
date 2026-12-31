@@ -23,7 +23,8 @@
 - **Contas:** Microsoft ou local
 - **Mídias:** feed de fotos entre jogadores, com curtidas e comentários
 - **Skins:** PNG próprio, Steve, Alex e capas da conta Microsoft
-- **Temas:** The Last Dance, Preto e Branco
+- **Temas:** Roxo, Preto, Branco, Rosa, Azul, Amarelo, Vermelho e Verde
+- **Cosméticos:** capas exclusivas e logo no nome para quem joga pelo launcher
 - **Conforto:** Java oficial automático e aviso de atualização
 
 ## Como instalar
