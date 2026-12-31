@@ -92,6 +92,7 @@ async function play() {
     }
     progress({ label: 'Montando a tela do servidor' });
     try { await tela.prepare(dir, state.settings.theme, i.mc, i.loader, i.projects ||= {}); } finally { save(); }
+    await virada.paraOJogo(dir, account.name || a.name, state.capas[a.uuid]);
     const { ram, width, height, java, hide } = state.settings;
     const child = await game.launch({ root: root(), gameDir: dir, mc: i.mc, loader: i.loader, loaderVersion: i.loaderVersion, account, ram, width, height, javaPath: java, beforeSpawn: jar => tela.pack(dir, state.settings.theme, jar), onProgress: progress });
     running = child;
@@ -224,6 +225,7 @@ const handlers = {
     need(!id || virada.CAPAS.some(c => c.id === id), 'Capa desconhecida');
     state.capas[a.uuid] = id;
     save();
+    await virada.publicar(a.name, id);
   },
   syncProfile: async () => { const a = need(acc(), 'Sem conta'); const { token } = await fresh(a); Object.assign(a, await auth.profile(token)); save(); },
   setCape: async id => { const a = need(acc(), 'Sem conta'); const { token } = await fresh(a); await auth.setCape(token, id); Object.assign(a, await auth.profile(token)); save(); },

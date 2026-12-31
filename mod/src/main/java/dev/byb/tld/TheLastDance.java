@@ -105,10 +105,11 @@ public class TheLastDance implements ClientModInitializer {
         var pedido = HttpRequest.newBuilder(URI.create(RPC)).header("apikey", KEY).header("Content-Type", "application/json")
             .timeout(Duration.ofSeconds(20)).POST(HttpRequest.BodyPublishers.ofString("{}")).build();
         http.sendAsync(pedido, HttpResponse.BodyHandlers.ofString()).thenAccept(r -> {
-            if (r.statusCode() != 200 || agora() < meiaNoite) return;
+            if (r.statusCode() != 200) return;
             for (JsonElement e : JsonParser.parseString(r.body()).getAsJsonArray()) {
                 JsonObject o = e.getAsJsonObject();
-                JOGADORES.put(o.get("nick").getAsString().toLowerCase(Locale.ROOT), o.get("capa").getAsString());
+                // O logo aparece sempre; as capas, só depois da virada.
+                JOGADORES.put(o.get("nick").getAsString().toLowerCase(Locale.ROOT), agora() < meiaNoite ? "" : o.get("capa").getAsString());
             }
         }).exceptionally(e -> null);
     }

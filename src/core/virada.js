@@ -1,5 +1,6 @@
 // Virada de ano: hora certa (pela internet, para o relógio do PC não liberar antes) e as capas.
 const fs = require('fs'), path = require('path');
+const { rpc } = require('./social');
 const MEIA_NOITE = Date.parse('2027-01-01T00:00:00-03:00');
 const CAPAS = [
   { id: 'virada', nome: 'Virada 2027', desc: 'Presente de Ano Novo' },
@@ -20,4 +21,14 @@ async function agora() {
 }
 const png = id => path.join(__dirname, '..', 'cosmeticos', id + '.png');
 const capas = () => CAPAS.map(c => ({ ...c, url: 'data:image/png;base64,' + fs.readFileSync(png(c.id)).toString('base64') }));
-module.exports = { MEIA_NOITE, CAPAS, agora, capas, png };
+/** Conta ao mod quem é o jogador e publica a capa dele para os outros verem. */
+async function paraOJogo(gameDir, nick, escolha) {
+  const capa = escolha ?? 'virada', hora = await agora();
+  fs.mkdirSync(path.join(gameDir, 'config'), { recursive: true });
+  fs.writeFileSync(path.join(gameDir, 'config', 'thelastdance.json'),
+    JSON.stringify({ meiaNoite: MEIA_NOITE, offset: Math.round(hora - Date.now()), nick, capa: hora >= MEIA_NOITE ? capa : '' }));
+  await publicar(nick, capa);
+}
+/** Sem internet ou sem o banco, o jogo abre do mesmo jeito. */
+const publicar = (nick, capa) => rpc('tld_usar_cosmetico', { p_nick: nick, p_capa: capa }).catch(() => {});
+module.exports = { paraOJogo, publicar,  MEIA_NOITE, CAPAS, agora, capas, png };

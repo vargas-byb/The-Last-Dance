@@ -112,6 +112,12 @@ async function prepare(gameDir, theme, mc, loader, have = {}) {
   for (const slug of VISUAL)
     try { await mods.install(gameDir, slug, 'mod', mc, loader, have); }
     catch (e) { console.warn(`Sem ${slug} para ${mc}: ${e.message}`); }
+  // Mod do launcher (capas, logo no nome e virada). O jar é compilado na publicação.
+  const jar = path.join(__dirname, '..', 'cosmeticos', 'thelastdance.jar');
+  if (fs.existsSync(jar)) {
+    await mods.install(gameDir, 'fabric-api', 'mod', mc, loader, have);
+    copy(jar, path.join(gameDir, 'mods', 'thelastdance.jar'));
+  }
   const config = path.join(gameDir, 'config', 'fancymenu');
   for (const f of ['fundo.apng', 'titulo.png', 'entrar.png', 'entrar_hover.png', 'carregando.png']) copy(path.join(ART, theme, f), path.join(config, 'assets', 'tld', f));
   write(path.join(config, 'customization', 'thelastdance.txt'), layout(boneco));

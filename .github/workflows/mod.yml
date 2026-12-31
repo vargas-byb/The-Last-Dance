@@ -1,8 +1,5 @@
 name: Compilar o mod
 on:
-  push:
-    branches: [v0.1.6]
-    paths: ['mod/**', '.github/workflows/mod.yml']
   workflow_call:
 jobs:
   mod:
