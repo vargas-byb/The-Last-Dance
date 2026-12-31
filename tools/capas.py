@@ -122,7 +122,7 @@ def cristo(im, cx, topo):
     """Cristo Redentor grande, desenhado 8x maior e reduzido para o contorno ficar liso."""
     k = 8
     tam = (W * k, H * k)
-    def pt(pontos): return [((cx + x * .6) * k, (topo + y * .6) * k) for x, y in pontos]
+    def pt(pontos): return [((cx + x * .36) * k, (topo + y * .36) * k) for x, y in pontos]
     def curva(a, b, c): return [tuple((1 - t) ** 2 * a[i] + 2 * t * (1 - t) * b[i] + t * t * c[i] for i in (0, 1)) for t in (j / 12 for j in range(13))]
     # metade direita; a esquerda é o espelho
     manto = [(0, 9), (3, 10), (8, 11.5), (30, 12.5), (33.5, 13), (36, 15), (35, 17.5), (31, 17), (29, 18.5)] \
@@ -131,10 +131,10 @@ def cristo(im, cx, topo):
     for s in (1, -1):
         m.polygon(pt([(s * x, y) for x, y in manto]), fill=255)
     m.ellipse(pt([(-4.6, 0), (4.6, 12)]), fill=255)  # cabelo e cabeça
-    pedra = ceu_px(tam, (228, 232, 240), (150, 158, 182), topo * k, (topo + 40) * k)
+    pedra = ceu_px(tam, (228, 232, 240), (150, 158, 182), topo * k, (topo + 25) * k)
     d = ImageDraw.Draw(pedra)
     def linha(pontos, cor=(112, 120, 148), lado=(1, -1), g=.8):
-        for s in lado: d.line(pt([(s * x, y) for x, y in pontos]), fill=cor, width=int(g * k * .6), joint='curve')
+        for s in lado: d.line(pt([(s * x, y) for x, y in pontos]), fill=cor, width=int(g * k * .36), joint='curve')
     linha(curva((31, 15), (16, 14), (7, 19)))           # dobra de cima da manga
     linha(curva((27, 17.5), (15, 18), (9, 31)))         # caimento da manga
     linha(curva((8, 13), (6, 24), (0, 27)), g=1)        # gola do manto
@@ -186,8 +186,8 @@ def reveillon(q=0):
     brilho(im, fogos, 2)
     d = ImageDraw.Draw(im)
     d.polygon([(0, 112), (0, 108), (8, 101), (13, 93), (17, 96), (22, 106), (30, 112)], fill=(14, 16, 40))  # Pão de Açúcar ao longe
-    d.polygon([(14, 116), (23, 109), (28, 104), (32, 94), (48, 94), (52, 102), (61, 107), (72, 112), (80, 110), (80, 116)], fill=(6, 8, 22))  # Corcovado
-    cristo(im, 40, 48)
+    d.polygon([(0, 116), (12, 106), (22, 92), (30, 74), (35, 66), (45, 66), (51, 76), (58, 90), (68, 102), (80, 108), (80, 116)], fill=(16, 44, 40))  # Corcovado
+    cristo(im, 40, 39)
     d = ImageDraw.Draw(im)
     d.rectangle([0, 115, W, H], fill=(14, 30, 68))  # mar
     for i in range(26):  # luzes da orla e reflexos
