@@ -1,6 +1,6 @@
 """Gera as capas e o logo do nome: python3 tools/capas.py"""
 import math, random, pathlib
-from PIL import Image, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 aqui = pathlib.Path(__file__).resolve().parent
 out = aqui.parent / 'src/cosmeticos'
@@ -273,8 +273,82 @@ def atelas(fundo, inverte):
     im.alpha_composite(g, (9, 30))
     return im
 
+def byb(q=0):
+    t = q / Q
+    im = Image.new('RGBA', (W, H), (0, 0, 0, 255))
+    logo = Image.open(aqui / 'byb.png').convert('RGBA')
+    logo = logo.resize((66, round(66 * logo.height / logo.width)), Image.LANCZOS)
+    a = logo.getchannel('A')
+    r, g, b, _ = logo.split()
+    ponto = ImageChops.subtract(b, r).point(lambda v: 255 if v > 12 else 0)
+    letras = logo.copy(); letras.putalpha(ImageChops.subtract(a, ponto))
+    pingo = logo.copy(); pingo.putalpha(ImageChops.multiply(a, ponto))
+    luz = Image.new('L', logo.size); x = t * 160 - 40  # reflexo azul atravessando as letras
+    ImageDraw.Draw(luz).polygon([(x, 0), (x + 10, 0), (x - 4, logo.height), (x - 14, logo.height)], fill=255)
+    letras.paste((143, 176, 214, 255), (0, 0), ImageChops.multiply(luz.filter(ImageFilter.GaussianBlur(2)), letras.getchannel('A')))
+    pos = ((W - logo.width) // 2, (H - logo.height) // 2)
+    pulo = round(6 * math.sin(math.pi * max(0, (t - .6) / .4)))  # o ponto pula
+    im.alpha_composite(letras, pos); im.alpha_composite(pingo, (pos[0], pos[1] - pulo))
+    return im
+
+# coroa desenhada à mão: metade esquerda, # branco, + cinza-claro, - cinza, . vazio
+COROA = """
+..............##
+.............###
+.............###
+..............+#
+..##.........++#
+.####........++#
+.####.......++##
+..+#........++##
+..+##......++###
+..+###....++####
+..+####..++#####
+..+#####++######
+..+###########..
+..+##########...
+..+###########..
+................
+..##############
+..###..####..###
+..##....##....##
+..###..####..###
+..##############
+..++++++++++++++
+"""
+
+def coroa(q=0):
+    t = q / Q
+    sobe = round(math.sin(math.tau * t))  # a coroa flutua
+    g = Image.new('RGBA', (40, 64), (0, 0, 0, 255)); d = ImageDraw.Draw(g)
+    branco, claro, cinza = (255, 255, 255, 255), (198, 200, 206, 255), (126, 128, 136, 255)
+    for caixa, cor in (((1, 1, 38, 62), branco), ((3, 3, 36, 60), cinza)):
+        d.rectangle(caixa, outline=cor)
+    for x, y in ((1, 1), (38, 1), (1, 62), (38, 62)):  # cantos recortados
+        d.point((x, y), fill=(0, 0, 0, 255))
+    for x, y in ((3, 3), (36, 3), (3, 60), (36, 60)):
+        d.rectangle([x - (x > 20), y - (y > 30), x + (x < 20), y + (y < 30)], fill=claro)
+    for y, s in ((11, -1), (52, 1)):  # filetes com losango
+        d.line([(8, y), (15, y)], fill=claro); d.line([(24, y), (31, y)], fill=claro)
+        d.polygon([(19, y - 2), (20, y - 2), (22, y), (20, y + 2), (19, y + 2), (17, y)], fill=branco)
+        d.line([(12, y + 3 * s), (27, y + 3 * s)], fill=cinza)
+    tom = {'#': branco, '+': claro, '-': cinza}
+    for j, linha in enumerate(COROA.split()):
+        for i, c in enumerate(linha + linha[::-1]):
+            if c in tom: g.putpixel((4 + i, 21 + sobe + j), tom[c])
+    volta = [(x, 3) for x in range(3, 37)] + [(36, y) for y in range(4, 61)] + [(x, 60) for x in range(35, 2, -1)] + [(3, y) for y in range(59, 3, -1)]
+    for inicio in (0, len(volta) // 2):  # duas luzes correndo pela moldura
+        for n in range(12):
+            g.putpixel(volta[(inicio + round(t * len(volta) / 2) - n) % len(volta)], branco if n < 6 else claro)
+    im = g.resize((W, H), Image.NEAREST); d = ImageDraw.Draw(im)
+    for n, (x, y) in enumerate(((11, 52), (40, 40), (68, 52))):  # brilho nas pontas
+        r = round(7 * max(0, math.sin(math.tau * (t + n / 3))) ** 3)
+        if r: estrela(d, x, y + 2 * sobe, r, branco)
+    return im
+
 capas = {'virada': virada(9), 'ultima-danca': ultima_danca(3), 'reveillon': reveillon(12), 'redentor': redentor(0),
-         'atelas': atelas((0, 0, 0, 255), False), 'atelas-branca': atelas((244, 244, 246, 255), True)}
+         'atelas': atelas((0, 0, 0, 255), False), 'atelas-branca': atelas((244, 244, 246, 255), True),
+         'byb': byb(), 'coroa': coroa()}
 
 def salvar(nome, arte):
     cape = Image.new('RGBA', (64 * S, 32 * S))
@@ -284,7 +358,7 @@ def salvar(nome, arte):
 
 for nome in ('atelas', 'atelas-branca'):
     salvar(nome, capas[nome])
-for nome, f in (('virada', virada), ('ultima-danca', ultima_danca), ('reveillon', reveillon), ('redentor', redentor)):
+for nome, f in (('virada', virada), ('ultima-danca', ultima_danca), ('reveillon', reveillon), ('redentor', redentor), ('byb', byb), ('coroa', coroa)):
     quadros = [f(q) for q in range(Q)]
     for q, arte in enumerate(quadros):
         salvar(f'{nome}-{q}' if q else nome, arte)
@@ -297,6 +371,13 @@ for q in range(Q):
     p.paste(capas['reveillon'][q], (10, 10)); p.paste(capas['redentor'][q], (250, 10)); par.append(p)
 par[0].save('/tmp/capas-animadas.gif', save_all=True, append_images=par[1:], duration=100, loop=0)
 par[9].save('/tmp/previa-capas.png')
+
+excl = []
+for q in range(Q):
+    p = Image.new('RGB', (500, 404), (58, 62, 72))
+    p.paste(capas['byb'][q], (8, 10)); p.paste(capas['coroa'][q], (252, 10)); excl.append(p)
+excl[0].save('/tmp/capas-exclusivas.gif', save_all=True, append_images=excl[1:], duration=100, loop=0)
+excl[6].save('/tmp/capas-exclusivas-quadro.png')
 
 # logo ao lado do nome: o ícone do atelas
 ic = Image.open(aqui / 'atelas.png').convert('RGBA').resize((72, 72), Image.LANCZOS)

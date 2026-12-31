@@ -290,7 +290,7 @@ $('#nav').onclick = e => {
   if (v === 'skin') drawSkin();
   if (v === 'mods' && (!$('#results').childElementCount || searched !== targetKey())) run(() => search());
   if (v === 'console' && logText) drawLog();
-  if (v === 'media' && Date.now() - feedAt > 60000) run(() => loadFeed());
+  if (v === 'media') run(() => feedAt ? syncFeed() : loadFeed());
   saveEnergy();
 };
 $('#addMs').onclick = e => run(act('addMicrosoft'), e.currentTarget);
@@ -401,8 +401,34 @@ function postCard(p) {
     p.body ? el('p', { textContent: p.body }) : null,
     el('div', { className: 'row' }, like, count, p.mine ? btn('Apagar', async () => { if (confirm('Apagar este post?')) { await call('deletePost', p.id); card.remove(); } }) : null),
     box);
+  card.post = p.id;
+  // Atualiza curtidas e comentários sem recriar o cartão (não perde o que está sendo digitado).
+  card.sync = async n => {
+    const mudou = n.comments !== p.comments;
+    Object.assign(p, n); drawLike(); count.textContent = `Comentários (${p.comments})`;
+    if (mudou && !box.hidden) await drawComments();
+  };
   return card;
 }
+/** Com a aba aberta, traz o que os outros publicaram, curtiram, comentaram ou apagaram. */
+async function syncFeed() {
+  if (!$('#media').classList.contains('on') || document.hidden) return;
+  if (!feedAt) return loadFeed();
+  const s = feedSeq, agora = await call('feedNovo');
+  if (s !== feedSeq) return;
+  const cards = [...$('#feed').children].filter(c => c.post);
+  const topo = cards[0]?.post || 0, novos = agora.filter(n => n.id > topo).length;
+  if (novos > 8 || (novos && !cards.length)) return loadFeed();
+  const fim = agora.length < 100 ? 0 : agora[agora.length - 1].id;
+  for (const c of cards) {
+    const n = agora.find(x => x.id === c.post);
+    if (n) await c.sync(n); else if (c.post >= fim) c.remove();
+  }
+  if (!novos) return;
+  const posts = await call('feed', null);
+  if (s === feedSeq) $('#feed').prepend(...posts.filter(p => p.id > topo).map(postCard));
+}
+setInterval(() => syncFeed().catch(() => {}), 15000);
 async function loadFeed(more) {
   const s = ++feedSeq;
   const posts = await call('feed', more ? lastPost : null);

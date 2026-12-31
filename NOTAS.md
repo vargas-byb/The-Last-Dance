@@ -4,6 +4,10 @@
 
 O Windows pode mostrar "O Windows protegeu o computador" porque o app não é assinado: **Mais informações → Executar assim mesmo**.
 
+## Novidades da 0.1.8
+- Capas exclusivas animadas novas
+- Mídias atualiza sozinha: fotos, curtidas e comentários dos outros aparecem sem recarregar
+
 ## Novidades da 0.1.7
 - Capas Réveillon e Jesus
 - Globo do tema Verde agora é verde

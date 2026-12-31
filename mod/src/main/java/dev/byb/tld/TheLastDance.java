@@ -31,7 +31,7 @@ import net.minecraft.world.item.component.FireworkExplosion;
 public class TheLastDance implements ClientModInitializer {
     private static final String RPC = "https://nnyiignbigjiscrrhetm.supabase.co/rest/v1/rpc/tld_cosmeticos";
     private static final String KEY = "sb_publishable_yHJpSYz4FRgOU2MagQkGqQ_OZNcvsix";
-    private static final List<String> CAPAS = List.of("virada", "reveillon", "redentor", "ultima-danca", "atelas", "atelas-branca");
+    private static final List<String> CAPAS = List.of("virada", "reveillon", "redentor", "ultima-danca", "atelas", "atelas-branca", "byb", "coroa");
     /** nick em minúsculas -> capa ("" = sem capa). Quem está aqui usa o launcher. */
     private static final Map<String, String> JOGADORES = new ConcurrentHashMap<>();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
@@ -45,7 +45,8 @@ public class TheLastDance implements ClientModInitializer {
     public static ClientAsset.Texture capa(String nick) {
         String id = JOGADORES.get(nick.toLowerCase(Locale.ROOT));
         if (id == null || !CAPAS.contains(id)) return null;
-        if (id.equals("virada") || id.equals("reveillon") || id.equals("redentor") || id.equals("ultima-danca")) {
+        if (id.equals("virada") || id.equals("reveillon") || id.equals("redentor") || id.equals("ultima-danca")
+            || id.equals("byb") || id.equals("coroa")) {
             long q = System.currentTimeMillis() / 100 % 24;
             if (q > 0) id += "-" + q;
         }

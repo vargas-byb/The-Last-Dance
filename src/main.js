@@ -74,6 +74,7 @@ function addAccount(a) {
   save();
 }
 
+let renovar = null;
 async function play() {
   need(!running && !busy, 'O jogo já está abrindo');
   const i = need(inst(), 'Crie uma instância primeiro');
@@ -92,16 +93,20 @@ async function play() {
     }
     progress({ label: 'Montando a tela do servidor' });
     try { await tela.prepare(dir, state.settings.theme, i.mc, i.loader, i.projects ||= {}); } finally { save(); }
-    await virada.paraOJogo(dir, account.name || a.name, state.capas[a.uuid]);
+    await virada.paraOJogo(dir, { ...account, name: account.name || a.name }, state.capas[a.uuid]);
     const { ram, width, height, java, hide } = state.settings;
     const child = await game.launch({ root: root(), gameDir: dir, mc: i.mc, loader: i.loader, loaderVersion: i.loaderVersion, account, ram, width, height, javaPath: java, beforeSpawn: jar => tela.pack(dir, state.settings.theme, jar), onProgress: progress });
     running = child;
+    // Capa exclusiva: renovada enquanto o jogo está aberto e retirada quando fecha.
+    const marcar = async capa => { try { await virada.presenca(await fresh(a, true), capa); } catch {} };
+    renovar = () => marcar(state.capas[a.uuid]);
+    const pulso = setInterval(renovar, 60000);
     i.lastPlayed = Date.now();
     save();
     const out = d => send('log', String(d).replaceAll(account.token || '\0', '***'));
     child.stdout.on('data', out);
     child.stderr.on('data', out);
-    const end = msg => { running = null; if (!win.isDestroyed()) win.show(); send('exit', msg); };
+    const end = msg => { clearInterval(pulso); renovar = null; marcar(''); running = null; if (!win.isDestroyed()) win.show(); send('exit', msg); };
     child.on('error', e => end('Não consegui abrir o Java: ' + e.message));
     child.on('exit', code => end(code ? `O jogo fechou com erro (código ${code}). Veja o Console.` : null));
     child.on('spawn', () => hide && win.minimize());
@@ -152,6 +157,7 @@ async function pickPhoto() {
 const handlers = {
   pickPhoto,
   feed: before => social.rpc('feed', { p_key: socialKey(), p_before: before || null }),
+  feedNovo: () => social.rpc('feed_leve', { p_key: socialKey() }),
   publish: async (title, body) => {
     need(photo, 'Escolha uma foto');
     await social.rpc('publish', { p_key: socialKey(), p_author: nick(), p_title: String(title), p_body: String(body), p_image: photo });
@@ -222,10 +228,11 @@ const handlers = {
   cosmetico: async id => {
     const a = need(acc(), 'Adicione uma conta primeiro');
     need(await virada.agora() >= virada.MEIA_NOITE, 'Os cosméticos abrem à meia-noite');
-    need(!id || virada.CAPAS.some(c => c.id === id), 'Capa desconhecida');
+    need(virada.pode(a, id), 'Essa capa não está disponível para esta conta');
     state.capas[a.uuid] = id;
     save();
     await virada.publicar(a.name, id);
+    await renovar?.();
   },
   syncProfile: async () => { const a = need(acc(), 'Sem conta'); const { token } = await fresh(a); Object.assign(a, await auth.profile(token)); save(); },
   setCape: async id => { const a = need(acc(), 'Sem conta'); const { token } = await fresh(a); await auth.setCape(token, id); Object.assign(a, await auth.profile(token)); save(); },

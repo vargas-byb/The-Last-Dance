@@ -30,7 +30,7 @@ function drawCapes() {
   if (S.account && S.capas[S.account] === undefined) { S.capas[S.account] = 'virada'; run(act('cosmetico', 'virada')); }
   const on = S.capas[S.account] || '';
   $('#capeHelp').textContent = S.account ? 'Escolha a capa que você quer usar.' : 'Adicione uma conta para equipar uma capa.';
-  $('#capeList').replaceChildren(...[...V.capas, { id: '', nome: 'Sem capa', desc: 'Volta à capa da sua conta' }].map(c =>
+  $('#capeList').replaceChildren(...[...V.capas.filter(c => !c.donos || (account()?.type === 'msa' && c.donos.includes(S.account))), { id: '', nome: 'Sem capa', desc: 'Volta à capa da sua conta' }].map(c =>
     el('button', { type: 'button', className: 'cape' + (on === c.id ? ' on' : ''), disabled: !S.account, onclick: () => run(act('cosmetico', c.id)) },
       c.url ? el('span', { className: 'face', style: `background-image:url(${c.url})` }) : el('span', { className: 'face' }),
       el('b', { textContent: c.nome }), el('small', { textContent: c.desc }))));
