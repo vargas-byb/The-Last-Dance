@@ -142,6 +142,14 @@ def reveillon(q=0):
     d = ImageDraw.Draw(im); morro = (6, 8, 22)
     d.polygon([(0, 92), (0, 82), (10, 76), (18, 80), (26, 92)], fill=morro)
     d.polygon([(46, 92), (52, 78), (56, 66), (61, 62), (66, 66), (70, 80), (80, 86), (80, 92)], fill=morro)  # Pão de Açúcar
+    def cristo(d):
+        luz = (236, 242, 255)
+        d.rectangle([60, 52, 62, 61], fill=luz)   # túnica
+        d.line([(53, 54), (69, 54)], fill=luz); d.line([(55, 55), (67, 55)], fill=luz)  # braços abertos
+        d.rectangle([60, 49, 62, 51], fill=luz)   # cabeça
+        d.rectangle([59, 61, 63, 62], fill=(150, 160, 190))  # pedestal
+    brilho(im, cristo, 1)
+    d = ImageDraw.Draw(im)
     mar = ImageOps.flip(im.crop((0, 66, W, 92))).resize((W, 24))
     mar = Image.blend(mar, Image.new('RGBA', mar.size, (8, 24, 60, 255)), .25)
     for y in range(mar.height):
