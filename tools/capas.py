@@ -122,7 +122,7 @@ def cristo(im, cx, topo):
     """Cristo Redentor grande, desenhado 8x maior e reduzido para o contorno ficar liso."""
     k = 8
     tam = (W * k, H * k)
-    def pt(pontos): return [((cx + x * .36) * k, (topo + y * .36) * k) for x, y in pontos]
+    def pt(pontos): return [((cx + x * .65) * k, (topo + y * .65) * k) for x, y in pontos]
     def curva(a, b, c): return [tuple((1 - t) ** 2 * a[i] + 2 * t * (1 - t) * b[i] + t * t * c[i] for i in (0, 1)) for t in (j / 12 for j in range(13))]
     # metade direita; a esquerda é o espelho
     manto = [(0, 9), (3, 10), (8, 11.5), (30, 12.5), (33.5, 13), (36, 15), (35, 17.5), (31, 17), (29, 18.5)] \
@@ -131,10 +131,10 @@ def cristo(im, cx, topo):
     for s in (1, -1):
         m.polygon(pt([(s * x, y) for x, y in manto]), fill=255)
     m.ellipse(pt([(-4.6, 0), (4.6, 12)]), fill=255)  # cabelo e cabeça
-    pedra = ceu_px(tam, (228, 232, 240), (150, 158, 182), topo * k, (topo + 25) * k)
+    pedra = ceu_px(tam, (228, 232, 240), (150, 158, 182), topo * k, (topo + 44) * k)
     d = ImageDraw.Draw(pedra)
     def linha(pontos, cor=(112, 120, 148), lado=(1, -1), g=.8):
-        for s in lado: d.line(pt([(s * x, y) for x, y in pontos]), fill=cor, width=int(g * k * .36), joint='curve')
+        for s in lado: d.line(pt([(s * x, y) for x, y in pontos]), fill=cor, width=int(g * k * .65), joint='curve')
     linha(curva((31, 15), (16, 14), (7, 19)))           # dobra de cima da manga
     linha(curva((27, 17.5), (15, 18), (9, 31)))         # caimento da manga
     linha(curva((8, 13), (6, 24), (0, 27)), g=1)        # gola do manto
@@ -184,19 +184,32 @@ def reveillon(q=0):
                     k = 1 - j * .07
                     d.point((x + math.cos(ang) * raio * abre * k, y + math.sin(ang) * raio * abre * k + 12 * e * e * k * k), fill=cor + (max(0, alfa - j * 34),))
     brilho(im, fogos, 2)
+    mar = 90
+    cristo(im, 40, mar - 50)
+    # o mar reflete o céu, os fogos e o Cristo, com ondas andando
+    ref = ImageOps.flip(im.crop((0, mar - (H - mar), W, mar)))
+    ref = Image.blend(ref, Image.new('RGBA', ref.size, (6, 28, 66, 255)), .4)
+    for y in range(ref.height):
+        dx = round(math.sin(math.tau * (t + y / 7)) * (1 + y / 14))
+        linha = ref.crop((0, y, W, y + 1))
+        for volta in (-W, W, 0):
+            im.paste(linha, (dx + volta, mar + y))
     d = ImageDraw.Draw(im)
-    d.polygon([(0, 112), (0, 108), (8, 101), (13, 93), (17, 96), (22, 106), (30, 112)], fill=(14, 16, 40))  # Pão de Açúcar ao longe
-    d.polygon([(0, 116), (12, 106), (22, 92), (30, 74), (35, 66), (45, 66), (51, 76), (58, 90), (68, 102), (80, 108), (80, 116)], fill=(16, 44, 40))  # Corcovado
-    cristo(im, 40, 39)
-    d = ImageDraw.Draw(im)
-    d.rectangle([0, 115, W, H], fill=(14, 30, 68))  # mar
-    for i in range(26):  # luzes da orla e reflexos
-        x = (i * 31) % W
-        d.point((x, 113 + i % 3), fill=(255, 214, 110))
-        if int(q / 3 + i) % 2: d.line([(x - 1, 117 + i % 4), (x + 1, 117 + i % 4)], fill=(150, 150, 200))
-    areia = [(x, 122 + round(math.sin(x / 13))) for x in range(W + 1)]
-    d.polygon(areia + [(W, H), (0, H)], fill=(44, 34, 52))
-    d.line([(x, y - 1 + round(math.sin(math.tau * t))) for x, y in areia], fill=(200, 220, 255))
+    d.line([(0, mar), (W, mar)], fill=(96, 120, 180))
+    r = random.Random(9)
+    for i in range(34):  # cristas das ondas
+        y = mar + 3 + i; x = (r.randrange(W) + q * W // Q * (1 + i % 2)) % W
+        if i % 3 == 0 or y > H - 1: continue
+        d.line([(x, y), (x + 2 + i // 8, y)], fill=(120, 160, 220))
+    vai = math.sin(math.tau * t) * 3  # a espuma sobe e desce na areia
+    beira = [(x, 114 + round(vai + math.sin(x / 9 + math.tau * t) * 1.5)) for x in range(W + 1)]
+    d.polygon([(x, y - 1) for x, y in beira] + [(W, H), (0, H)], fill=(146, 122, 96))  # areia molhada
+    seca = [(x, 119 + round(math.sin(x / 13) * 2)) for x in range(W + 1)]
+    d.polygon([(x, max(y, b[1] - 1)) for (x, y), b in zip(seca, beira)] + [(W, H), (0, H)], fill=(186, 160, 122))
+    r = random.Random(3)
+    for _ in range(45):
+        d.point((r.randrange(W), r.randrange(122, H)), fill=(150, 126, 96))
+    d.line(beira, fill=(232, 242, 255), width=2)
     return im
 
 def globo(lado):
