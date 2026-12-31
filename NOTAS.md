@@ -6,7 +6,7 @@ O Windows pode mostrar "O Windows protegeu o computador" porque o app não é as
 
 ## Novidades da 0.1.6
 - Virada de ano: contagem regressiva e, à meia-noite (Brasília), fogos no launcher e dentro do jogo
-- Aba Cosméticos, liberada na virada, com as capas Virada 2027 (presente), Última Dança, Atelas e Atelas Branca
+- Aba Cosméticos, liberada na virada, com as capas Virada 2027 (presente), Réveillon, Última Dança, Atelas e Atelas Branca
 - Logo ao lado do nome de quem joga pelo launcher
 - Tema Verde no launcher e no jogo
 

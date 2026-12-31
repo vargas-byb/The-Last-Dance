@@ -118,6 +118,45 @@ def ultima_danca(q=0):
             d.polygon([pt(c, l), pt(c + 1, l), pt(c + 1, l + 1), pt(c, l + 1)], fill=cores[(c * 3 + l + passo) % 4] if (c + l + passo) % 2 == 0 else (40, 20, 76), outline=(20, 8, 40))
     return im
 
+def reveillon(q=0):
+    t = q / Q
+    im = ceu((4, 8, 34), (18, 34, 82), (60, 62, 120))
+    r = random.Random(5); d = ImageDraw.Draw(im)
+    for i in range(50):
+        d.point((r.randrange(W), r.randrange(60)), fill=(150 + int(100 * math.sin(math.tau * (t + i * .21))), 190, 255, 255))
+    def fogos(d):
+        for x, y, raio, cor, fase in ((40, 32, 30, (255, 208, 80), 0), (18, 56, 15, (255, 255, 255), .4), (64, 52, 16, (90, 230, 200), .7), (62, 18, 12, (255, 120, 140), .25)):
+            p = (t + fase) % 1
+            if p < .2:
+                yy = 90 - (90 - y) * (p / .2)
+                for k in range(8): d.point((x, yy + k * 2), fill=(255, 225, 170, 255 - k * 30))
+                continue
+            e = (p - .2) / .8; abre = 1 - (1 - e) ** 3; alfa = int(255 * min(1, 2.2 * (1 - e)))
+            for i in range(28):  # ramos que caem, como salgueiro
+                ang = i * math.tau / 28
+                for j in range(8):
+                    k = 1 - j * .07
+                    px, py = x + math.cos(ang) * raio * abre * k, y + math.sin(ang) * raio * abre * k + 14 * e * e * k * k
+                    d.point((px, py), fill=cor + (max(0, alfa - j * 30),))
+    brilho(im, fogos, 2)
+    d = ImageDraw.Draw(im); morro = (6, 8, 22)
+    d.polygon([(0, 92), (0, 82), (10, 76), (18, 80), (26, 92)], fill=morro)
+    d.polygon([(46, 92), (52, 78), (56, 66), (61, 62), (66, 66), (70, 80), (80, 86), (80, 92)], fill=morro)  # Pão de Açúcar
+    mar = ImageOps.flip(im.crop((0, 66, W, 92))).resize((W, 24))
+    mar = Image.blend(mar, Image.new('RGBA', mar.size, (8, 24, 60, 255)), .25)
+    for y in range(mar.height):
+        im.paste(mar.crop((0, y, W, y + 1)), (round(math.sin(math.tau * (t + y / 6)) * 2), 92 + y))
+    d = ImageDraw.Draw(im)
+    areia = [(x, 116 + round(math.sin(x / 13) * 2)) for x in range(W + 1)]
+    d.polygon(areia + [(W, H), (0, H)], fill=(44, 34, 52))
+    onda = round(math.sin(math.tau * t) * 1.5)
+    d.line([(x, y - 1 + onda) for x, y in areia], fill=(200, 220, 255))
+    for x, a in ((14, 0), (21, 1), (33, 0), (55, 1), (62, 0)):  # a galera de branco
+        y = 126 - (x % 3); braco = 1 if (q // 4 + a) % 2 else -1
+        d.rectangle([x, y - 7, x + 2, y - 2], fill=(236, 240, 255)); d.rectangle([x, y - 10, x + 2, y - 8], fill=(120, 80, 70))
+        d.line([(x - 1, y - 6), (x - 2, y - 7 - 2 * braco)], fill=(236, 240, 255)); d.line([(x + 3, y - 6), (x + 4, y - 7 + 2 * braco)], fill=(236, 240, 255))
+    return im
+
 def globo(lado):
     """O globo do atelas sem o quadrado preto em volta."""
     g = Image.open(aqui / 'atelas.png').convert('RGBA').crop((72, 72, 440, 440))
@@ -132,7 +171,7 @@ def atelas(fundo, inverte):
     im.alpha_composite(g, (9, 30))
     return im
 
-capas = {'virada': virada(9), 'ultima-danca': ultima_danca(3),
+capas = {'virada': virada(9), 'ultima-danca': ultima_danca(3), 'reveillon': reveillon(12),
          'atelas': atelas((0, 0, 0, 255), False), 'atelas-branca': atelas((244, 244, 246, 255), True)}
 
 def salvar(nome, arte):
@@ -143,7 +182,7 @@ def salvar(nome, arte):
 
 for nome in ('atelas', 'atelas-branca'):
     salvar(nome, capas[nome])
-for nome, f in (('virada', virada), ('ultima-danca', ultima_danca)):
+for nome, f in (('virada', virada), ('ultima-danca', ultima_danca), ('reveillon', reveillon)):
     quadros = [f(q) for q in range(Q)]
     for q, arte in enumerate(quadros):
         salvar(f'{nome}-{q}' if q else nome, arte)
@@ -152,8 +191,8 @@ for nome, f in (('virada', virada), ('ultima-danca', ultima_danca)):
 
 par = []
 for q in range(Q):
-    p = Image.new('RGB', (500, 404), (30, 24, 44))
-    p.paste(capas['virada'][q], (10, 10)); p.paste(capas['ultima-danca'][q], (250, 10)); par.append(p)
+    p = Image.new('RGB', (740, 404), (30, 24, 44))
+    p.paste(capas['virada'][q], (10, 10)); p.paste(capas['ultima-danca'][q], (250, 10)); p.paste(capas['reveillon'][q], (490, 10)); par.append(p)
 par[0].save('/tmp/capas-animadas.gif', save_all=True, append_images=par[1:], duration=100, loop=0)
 par[9].save('/tmp/previa-capas.png')
 
