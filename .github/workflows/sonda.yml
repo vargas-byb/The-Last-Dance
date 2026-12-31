@@ -1,0 +1,27 @@
+name: Sondar a 26.4.1
+on:
+  push:
+    branches: [v0.1.6]
+    paths: ['.github/workflows/sonda.yml']
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 25 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: current }
+      - run: |
+          cd mod && sh versions.sh && gradle -q classpathFile
+          CP=$(cat cp.txt); p=net.minecraft
+          javap -cp "$CP" $p.world.entity.player.PlayerSkin $p.core.ClientAsset\$Texture $p.core.ClientAsset\$ResourceTexture | grep -v lambda$
+          javap -cp "$CP" $p.client.player.AbstractClientPlayer | grep -iE "skin|class"
+          javap -p -cp "$CP" $p.client.gui.components.PlayerTabOverlay | grep -iE "name"
+          javap -cp "$CP" $p.client.gui.Gui $p.client.gui.Hud 2>/dev/null | grep -iE "class|title|overlay|toast"
+          javap -cp "$CP" $p.client.multiplayer.ClientLevel | grep -iE "addParticle|createFireworks|playLocalSound|playSound"
+          javap -cp "$CP" $p.network.chat.Style $p.network.chat.FontDescription $p.network.chat.FontDescription\$Resource | grep -iE "class|font|Resource"
+          javap -cp "$CP" $p.resources.Identifier | grep -E "static"
+          javap -cp "$CP" $p.world.entity.player.Player | grep -E "getDisplayName|getGameProfile|getName"
+          javap -cp "$CP" $p.client.Minecraft | grep -E " player;| level;| gui;|getInstance|getSoundManager|getConnection| screen;"
+          javap -cp "$CP" net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
