@@ -211,6 +211,33 @@ def reveillon(q=0):
     d.line(beira, fill=(232, 242, 255), width=2)
     return im
 
+def jesus(im, cx, topo):
+    k = 8
+    l = Image.new('RGBA', (W * k, H * k)); d = ImageDraw.Draw(l)
+    pt = lambda p: [((cx + x) * k, (topo + y) * k) for x, y in p]
+    P = lambda p, cor: d.polygon(pt(p), fill=cor)
+    E = lambda a, b, c_, e, cor: d.ellipse(pt([(a, b), (c_, e)]), fill=cor)
+    L = lambda p, cor, g: d.line(pt(p), fill=cor, width=int(g * k), joint='curve')
+    ouro, cabelo, pele, tunica, dobra, manto = (255, 224, 130), (92, 56, 36), (226, 172, 130), (248, 244, 234), (196, 188, 186), (170, 40, 52)
+    d.ellipse(pt([(-13, -6), (13, 20)]), outline=ouro, width=k * 2)  # auréola
+    E(-9, 0, 9, 20, cabelo); P([(-9, 10), (9, 10), (12, 28), (-12, 28)], cabelo)
+    for s in (1, -1):
+        e = lambda p, cor: P([(s * x, y) for x, y in p], cor)
+        e([(0, 24), (9, 25), (28, 32), (33, 33), (31, 42), (22, 43), (12, 40), (11, 50), (16, 84), (0, 84)], tunica)
+        e([(28, 33), (33, 32), (37, 31), (38, 34), (35, 39), (30, 40)], pele)  # mão aberta
+        L([(s * 9, 30), (s * 24, 38)], dobra, 1); L([(s * 4, 52), (s * 8, 82)], dobra, 1)
+    P([(-10, 25), (-4, 24), (13, 52), (12, 62), (6, 56)], manto)  # faixa no ombro
+    P([(-12, 49), (12, 49), (12, 53), (-12, 53)], manto); P([(5, 53), (12, 53), (15, 80), (8, 76)], manto)
+    E(-6, 4, 6, 21, pele)  # rosto
+    P([(-6, 9), (-5, 5), (0, 3), (5, 5), (6, 9), (1, 6), (0, 7), (-1, 6)], cabelo)
+    P([(-6, 14), (-3, 17), (0, 16), (3, 17), (6, 14), (4, 22), (0, 25), (-4, 22)], cabelo)  # barba
+    for s in (1, -1):
+        E(s * 2.6 - 1, 11, s * 2.6 + 1, 13, (60, 36, 28)); L([(s * 1.2, 9.8), (s * 4.2, 9.6)], cabelo, .8)
+    L([(0, 12), (0, 15.5)], (190, 132, 100), .8); L([(-1.8, 18.3), (0, 18.9), (1.8, 18.3)], (190, 110, 96), .8)
+    pequeno = l.resize((W, H), Image.LANCZOS)
+    im.paste(Image.new('RGBA', (W, H), (48, 20, 40, 255)), (0, 0), pequeno.getchannel('A').point(lambda v: 255 if v > 90 else 0).filter(ImageFilter.MaxFilter(3)))
+    im.alpha_composite(pequeno)
+
 def redentor(q=0):
     t = q / Q
     im = ceu((22, 14, 62), (104, 42, 112), (240, 118, 90), (255, 206, 120))
@@ -221,7 +248,7 @@ def redentor(q=0):
             d.polygon([sol, (40 + math.cos(a - .09) * 120, 46 + math.sin(a - .09) * 120), (40 + math.cos(a + .09) * 120, 46 + math.sin(a + .09) * 120)], fill=(255, 224, 150, 60))
         d.ellipse([22, 28, 58, 64], fill=(255, 232, 170, 150))
     brilho(im, raios, 2)
-    cristo(im, 40, 30)
+    jesus(im, 40, 30)
     for i, (y, cor) in enumerate(((100, (214, 130, 150)), (108, (240, 170, 160)), (118, (255, 218, 200)))):  # nuvens passando
         l = Image.new('RGBA', (W, H)); d = ImageDraw.Draw(l); r = random.Random(20 + i)
         for j in range(9):
