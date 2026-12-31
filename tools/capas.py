@@ -118,6 +118,25 @@ def ultima_danca(q=0):
             d.polygon([pt(c, l), pt(c + 1, l), pt(c + 1, l + 1), pt(c, l + 1)], fill=cores[(c * 3 + l + passo) % 4] if (c + l + passo) % 2 == 0 else (40, 20, 76), outline=(20, 8, 40))
     return im
 
+def cristo(im, cx, base):
+    """Cristo Redentor em pedra, sem brilho: desenhado 8x maior e reduzido, para o contorno ficar liso."""
+    k = 8
+    l = Image.new('RGBA', (W * k, H * k)); d = ImageDraw.Draw(l)
+    P = lambda pontos, cor: d.polygon([((cx + x + .5) * k, (base + y) * k) for x, y in pontos], fill=cor)
+    claro, meio, escuro, base_ = (205, 209, 220), (168, 173, 190), (112, 118, 142), (86, 90, 110)
+    P([(-4, -3), (4, -3), (5, 0), (-5, 0)], base_)  # pedestal
+    for s_, cor in ((-1, claro), (1, meio)):  # metade iluminada e metade na sombra
+        e = lambda pts: P([(s_ * x, y) for x, y in pts], cor)
+        e([(0, -23), (2.5, -23), (3, -15), (3.2, -9), (4.6, -3), (0, -3)])  # manto
+        e([(2, -23), (17, -22.6), (17, -20.6), (13, -20), (8, -17), (3, -17)])  # braço e manga
+        e([(16.8, -23), (19, -22.4), (19.4, -21), (17, -20.4)])  # mão
+        e([(0, -25), (1.2, -25), (1.2, -22.8), (0, -22.8)])  # pescoço
+    d.ellipse([(cx - 1.6) * k, (base - 29) * k, (cx + 2.6) * k, (base - 24) * k], fill=claro)  # cabeça
+    for x in (-1.8, 0, 1.8):  # dobras do manto
+        d.line([((cx + x * .5 + .5) * k, (base - 17) * k), ((cx + x + .5) * k, (base - 4) * k)], fill=escuro, width=k // 2)
+    d.line([((cx - 2) * k, (base - 22) * k), ((cx + .5) * k, (base - 18) * k), ((cx + 3) * k, (base - 22) * k)], fill=escuro, width=k // 2)
+    im.alpha_composite(l.resize((W, H), Image.LANCZOS))
+
 def reveillon(q=0):
     t = q / Q
     im = ceu((4, 8, 34), (18, 34, 82), (60, 62, 120))
@@ -142,32 +161,7 @@ def reveillon(q=0):
     d = ImageDraw.Draw(im); morro = (6, 8, 22)
     d.polygon([(0, 92), (0, 82), (10, 76), (18, 80), (26, 92)], fill=morro)
     d.polygon([(46, 92), (52, 78), (56, 66), (61, 62), (66, 66), (70, 80), (80, 86), (80, 92)], fill=morro)  # Pão de Açúcar
-    # Cristo Redentor em pedra, sem luz própria: # claro, + sombra, = pedestal
-    estatua = [
-        "...........##+...........",
-        "..........####+..........",
-        "..........####+..........",
-        "...........##+...........",
-        "#+.......######+.......#+",
-        "#########################",
-        "########################+",
-        ".++######+####+######++++",
-        "....+###+#####+####+.....",
-        "......++##+##+##++.......",
-        ".........#+##+#+.........",
-        ".........#+##+#+.........",
-        ".........#+##+#+.........",
-        ".........#+##+#+.........",
-        "........##+##+##+........",
-        "........##+##+##+........",
-        ".......###+##+###+.......",
-        "........=========........",
-        "........=========........",
-    ]
-    tons = {'#': (188, 192, 204), '+': (128, 134, 156), '=': (84, 88, 108)}
-    for y, linha in enumerate(estatua):
-        for x, c in enumerate(linha):
-            if c in tons: d.point((49 + x, 44 + y), fill=tons[c])
+    cristo(im, 59, 64)
     mar = ImageOps.flip(im.crop((0, 66, W, 92))).resize((W, 24))
     mar = Image.blend(mar, Image.new('RGBA', mar.size, (8, 24, 60, 255)), .25)
     for y in range(mar.height):
